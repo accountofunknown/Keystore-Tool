@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.KeystoreTool" parent="android:Theme.Material.NoActionBar" />
+</resources>
