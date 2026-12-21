@@ -2,7 +2,13 @@ name: Engine CI (cross-JDK keytool, jarsigner, apksigner, openssl)
 
 on:
   push:
+    paths:
+      - 'engine/**'
+      - '.github/workflows/engine-ci.yml'
   pull_request:
+    paths:
+      - 'engine/**'
+      - '.github/workflows/engine-ci.yml'
   workflow_dispatch:
 
 permissions:
