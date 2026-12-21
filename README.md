@@ -4,7 +4,7 @@
 [![Engine CI](https://github.com/accountofunknown/Keystore-Tool/actions/workflows/engine-ci.yml/badge.svg)](https://github.com/accountofunknown/Keystore-Tool/actions/workflows/engine-ci.yml)
 [![License: GPL v3](https://img.shields.io/github/license/accountofunknown/Keystore-Tool?style=flat-square&color=blue)](LICENSE)
 [![Latest Release](https://img.shields.io/github/v/release/accountofunknown/Keystore-Tool?include_prereleases&style=flat-square&color=006A60)](https://github.com/accountofunknown/Keystore-Tool/releases)
-[![Downloads](https://img.shields.io/github/downloads/accountofunknown/Keystore-Tool/total?style=flat-square&color=4FD8C9)](https://github.com/accountofunknown/Keystore-Tool/releases)
+[![Downloads](https://img.shields.io/github/downloads/accountofunknown/Keystore-Tool/total?style=flat-square&color=4FD8C9&v=2)](https://github.com/accountofunknown/Keystore-Tool/releases)
 [![Last Commit](https://img.shields.io/github/last-commit/accountofunknown/Keystore-Tool?style=flat-square)](https://github.com/accountofunknown/Keystore-Tool/commits/main)
 [![Repo Size](https://img.shields.io/github/repo-size/accountofunknown/Keystore-Tool?style=flat-square)](https://github.com/accountofunknown/Keystore-Tool)
 [![GitHub Stars](https://img.shields.io/github/stars/accountofunknown/Keystore-Tool?style=flat-square)](https://github.com/accountofunknown/Keystore-Tool/stargazers)
