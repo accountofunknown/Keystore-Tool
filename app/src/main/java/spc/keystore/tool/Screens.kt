@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Shashank Vishwanath Poojari
+// SPDX-FileCopyrightText: 2026 Shashank Poojari
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 package spc.keystore.tool
@@ -318,7 +318,7 @@ private fun AboutDialog(
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        AboutRow("Author", "Shashank Vishwanath Poojari")
+                        AboutRow("Author", "Shashank Poojari")
                         AboutRow("License", "GNU GPLv3 (GPL-3.0-or-later)")
                         AboutRow("Package", "spc.keystore.tool")
                         AboutRow("Source", "accountofunknown/Keystore-Tool")

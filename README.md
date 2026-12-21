@@ -92,6 +92,6 @@ Output APKs are written to `app/build/outputs/apk/<buildType>/KeystoreTool-v<ver
 
 ## License
 
-Copyright © 2026 Shashank Vishwanath Poojari.
+Copyright © 2026 Shashank Poojari.
 
 This project is licensed under the **GNU General Public License v3.0**—see the [LICENSE](LICENSE) file for full details.
