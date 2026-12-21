@@ -73,7 +73,6 @@ public final class KeystoreEngine {
 
     public static final class Result {
         public final byte[] p12;
-        public final String base64;
         public final String certificateInfo;
         public final String certificatePem;
         public final String sha1;
@@ -96,11 +95,15 @@ public final class KeystoreEngine {
             this.password = password;
             this.passwordWasGenerated = generated;
             this.alias = alias;
-            this.base64 = Base64.toBase64String(p12); // BC encoder: java.util.Base64 needs API 26
             this.certificateInfo = info;
             this.certificatePem = pem;
             this.sha1 = sha1;
             this.sha256 = sha256;
+        }
+
+        /** Single-line Base64 of the PKCS12 bytes, computed on demand so no extra copy lingers before export. */
+        public String base64() {
+            return Base64.toBase64String(p12); // BC encoder: java.util.Base64 needs API 26
         }
 
         /** A copy; the caller should wipe it after use. */
@@ -132,6 +135,7 @@ public final class KeystoreEngine {
 
     private static final int[] KEY_SIZES = {2048, 3072, 4096};
     private static final int MAX_VALIDITY_DAYS = 36500;
+    private static final int MIN_PASSWORD_LENGTH = 8;
     private static final char[] HEX = "0123456789abcdef".toCharArray();
 
     private KeystoreEngine() {}
@@ -148,6 +152,12 @@ public final class KeystoreEngine {
         r.state = trim(r.state);
 
         required("alias", r.alias, 64, "Key alias");
+        for (int i = 0; i < r.alias.length(); i++) {
+            if (Character.isSurrogate(r.alias.charAt(i))) {
+                throw new ValidationException("alias",
+                        "Key alias cannot contain emojis or supplementary Unicode characters");
+            }
+        }
         required("commonName", r.commonName, 64, "Common name (CN)");
         required("organization", r.organization, 64, "Organization (O)");
         if (!r.country.matches("[A-Za-z]{2}")) {
@@ -166,8 +176,9 @@ public final class KeystoreEngine {
             throw new ValidationException("keySize", "Key size must be 2048, 3072 or 4096");
         }
         if (r.password != null && r.password.length > 0) {
-            if (r.password.length < 6) {
-                throw new ValidationException("password", "Password must be at least 6 characters");
+            if (r.password.length < MIN_PASSWORD_LENGTH) {
+                throw new ValidationException("password",
+                        "Password must be at least " + MIN_PASSWORD_LENGTH + " characters");
             }
             for (char c : r.password) {
                 if (c < 0x20 || c > 0x7E) {

@@ -13,7 +13,7 @@ val bcVersion = "1.87"
 val appVersionName: String = (
     project.findProperty("versionName")?.toString()?.trim()?.removePrefix("v")
         ?.takeIf { it.isNotEmpty() }
-        ?: "0.0.1"
+        ?: "0.0.101"
 )
 val appBuildNumber: Int = (
     project.findProperty("versionCode")?.toString()?.toIntOrNull()

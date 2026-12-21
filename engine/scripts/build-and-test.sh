@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Shashank Poojari
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Compile the engine and run the unit tests (desktop JVM, Ubuntu packages).
 set -euo pipefail
 cd "$(dirname "$0")/.."

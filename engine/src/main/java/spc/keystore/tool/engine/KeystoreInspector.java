@@ -17,7 +17,9 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import javax.security.auth.x500.X500Principal;
+import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
+import org.bouncycastle.asn1.oiw.OIWObjectIdentifiers;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.pkcs.PKCS12PfxPdu;
 import org.bouncycastle.util.encoders.Base64;
@@ -33,8 +35,10 @@ public final class KeystoreInspector {
         public final boolean isKeyEntry;
         /** True if the private key could be unlocked with the same password (the usual keytool/Gradle setup). */
         public final boolean keyUnlocksWithStorePassword;
-        /** True if the outer PKCS12 MAC uses SHA-256 (modern PBES2/JDK 17+); false for legacy SHA-1 MACs. */
-        public final boolean usesModernSha256Mac;
+        /** Detected outer PKCS12 MAC digest algorithm ("SHA-256", "SHA-384", "SHA-512", "SHA-1", or "Unknown"). */
+        public final String macAlgorithm;
+        /** True if the outer PKCS12 MAC uses a modern SHA-2 digest (SHA-256, SHA-384, or SHA-512). */
+        public final boolean usesModernMac;
         public final String subject, issuer, serialHex, sigAlgorithm, keyDescription;
         public final Date notBefore, notAfter;
         public final String sha1, sha256;
@@ -44,7 +48,8 @@ public final class KeystoreInspector {
                 String alias,
                 boolean isKeyEntry,
                 boolean keyUnlocks,
-                boolean usesModernSha256Mac,
+                String macAlgorithm,
+                boolean usesModernMac,
                 X509Certificate c,
                 String sha1,
                 String sha256,
@@ -53,7 +58,8 @@ public final class KeystoreInspector {
             this.alias = alias;
             this.isKeyEntry = isKeyEntry;
             this.keyUnlocksWithStorePassword = keyUnlocks;
-            this.usesModernSha256Mac = usesModernSha256Mac;
+            this.macAlgorithm = macAlgorithm;
+            this.usesModernMac = usesModernMac;
             this.subject = c.getSubjectX500Principal().getName(X500Principal.RFC2253);
             this.issuer = c.getIssuerX500Principal().getName(X500Principal.RFC2253);
             this.serialHex = c.getSerialNumber().toString(16);
@@ -82,7 +88,8 @@ public final class KeystoreInspector {
     public static List<Entry> inspect(byte[] p12, char[] password) throws IOException, GeneralSecurityException {
         KeyStore ks = KeyStore.getInstance("PKCS12", KeystoreEngine.BC);
         ks.load(new ByteArrayInputStream(p12), password);
-        boolean modernMac = hasSha256Mac(p12);
+        String macAlg = detectMacAlgorithm(p12);
+        boolean modernMac = "SHA-256".equals(macAlg) || "SHA-384".equals(macAlg) || "SHA-512".equals(macAlg);
         List<Entry> out = new ArrayList<>();
         for (String alias : Collections.list(ks.aliases())) {
             Certificate cert = ks.getCertificate(alias);
@@ -102,6 +109,7 @@ public final class KeystoreInspector {
                     alias,
                     isKey,
                     unlocks,
+                    macAlg,
                     modernMac,
                     c,
                     KeystoreEngine.fingerprint("SHA-1", c),
@@ -112,13 +120,19 @@ public final class KeystoreInspector {
         return out;
     }
 
-    private static boolean hasSha256Mac(byte[] p12) {
+    private static String detectMacAlgorithm(byte[] p12) {
         try {
             PKCS12PfxPdu pdu = new PKCS12PfxPdu(p12);
             AlgorithmIdentifier macAlg = pdu.getMacAlgorithmID();
-            return macAlg != null && NISTObjectIdentifiers.id_sha256.equals(macAlg.getAlgorithm());
+            if (macAlg == null || macAlg.getAlgorithm() == null) return "Unknown";
+            ASN1ObjectIdentifier oid = macAlg.getAlgorithm();
+            if (NISTObjectIdentifiers.id_sha256.equals(oid)) return "SHA-256";
+            if (NISTObjectIdentifiers.id_sha384.equals(oid)) return "SHA-384";
+            if (NISTObjectIdentifiers.id_sha512.equals(oid)) return "SHA-512";
+            if (OIWObjectIdentifiers.idSHA1.equals(oid)) return "SHA-1";
+            return oid.getId();
         } catch (Exception ignored) {
-            return false;
+            return "Unknown";
         }
     }
 }

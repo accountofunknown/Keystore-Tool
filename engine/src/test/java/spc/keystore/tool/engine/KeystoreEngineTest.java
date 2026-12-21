@@ -178,8 +178,9 @@ class KeystoreEngineTest {
     @Test
     void base64MatchesP12() throws Exception {
         KeystoreEngine.Result res = KeystoreEngine.generate(req());
-        assertArrayEquals(res.p12, java.util.Base64.getDecoder().decode(res.base64));
-        assertFalse(res.base64.contains("\n"), "single line, ready to paste into a CI secret");
+        String b64 = res.base64();
+        assertArrayEquals(res.p12, java.util.Base64.getDecoder().decode(b64));
+        assertFalse(b64.contains("\n"), "single line, ready to paste into a CI secret");
     }
 
     @Test
@@ -187,12 +188,12 @@ class KeystoreEngineTest {
         KeystoreEngine.Result res = KeystoreEngine.generate(req());
         Map<String, byte[]> plain = unzip(res, false);
         Map<String, byte[]> full = unzip(res, true);
-        assertEquals(List.of("ANDROID_KEYSTORE_BASE64.txt", "certificate_info.txt", "release.p12", "upload_certificate.pem"),
+        assertEquals(List.of("ANDROID_KEYSTORE_BASE64.txt", "Release-upload-cert.pem", "Release.p12", "certificate_info.txt"),
                 sorted(plain));
         assertEquals(5, full.size());
-        assertEquals(res.certificatePem, new String(plain.get("upload_certificate.pem"), StandardCharsets.US_ASCII));
-        assertArrayEquals(res.passwordUtf8(), full.get("KEYSTORE_PASSWORD.txt"));
-        assertArrayEquals(res.p12, plain.get("release.p12"));
+        assertEquals(res.certificatePem, new String(plain.get("Release-upload-cert.pem"), StandardCharsets.US_ASCII));
+        assertArrayEquals(res.passwordUtf8(), full.get("Release-password.txt"));
+        assertArrayEquals(res.p12, plain.get("Release.p12"));
     }
 
     @Test
@@ -205,27 +206,26 @@ class KeystoreEngineTest {
 
     @Test
     void validationRejectsBadInput() {
-        Map<String, Consumer<KeystoreEngine.Request>> bad = new LinkedHashMap<>();
-        bad.put("alias", r -> r.alias = "  ");
-        bad.put("commonName", r -> r.commonName = "");
-        bad.put("organization", r -> r.organization = "");
-        bad.put("country", r -> r.country = "IND");
-        bad.put("country", r -> r.country = "1N");
-        bad.put("password", r -> r.password = "abc".toCharArray());
-        bad.put("password", r -> r.password = "pässwörd1".toCharArray());
-        bad.put("validityDays", r -> r.validityDays = 0);
-        bad.put("validityDays", r -> r.validityDays = 36501);
-        bad.put("keySize", r -> r.keySize = 1024);
-        bad.put("commonName", r -> r.commonName = "x".repeat(65));
-        bad.put("organization", r -> r.organization = "line\nbreak");
-        List<Consumer<KeystoreEngine.Request>> more = List.of(
-                r -> r.country = "IND", r -> r.country = "1N", r -> r.country = "",
-                r -> r.password = "abc".toCharArray(), r -> r.validityDays = 0, r -> r.validityDays = 36501);
-        List<Consumer<KeystoreEngine.Request>> all = new ArrayList<>(bad.values());
-        all.addAll(more);
-        for (Consumer<KeystoreEngine.Request> m : all) {
+        List<Consumer<KeystoreEngine.Request>> badCases = List.of(
+                r -> r.alias = "  ",
+                r -> r.alias = "key-\uD83D\uDD11", // emoji (non-BMP surrogate pair)
+                r -> r.commonName = "",
+                r -> r.commonName = "x".repeat(65),
+                r -> r.organization = "",
+                r -> r.organization = "line\nbreak",
+                r -> r.country = "",
+                r -> r.country = "IND",
+                r -> r.country = "1N",
+                r -> r.password = "abc".toCharArray(),
+                r -> r.password = "1234567".toCharArray(), // 7 chars (< 8 min)
+                r -> r.password = "pässwörd1".toCharArray(),
+                r -> r.validityDays = 0,
+                r -> r.validityDays = 36501,
+                r -> r.keySize = 1024
+        );
+        for (Consumer<KeystoreEngine.Request> mutate : badCases) {
             KeystoreEngine.Request r = req();
-            m.accept(r);
+            mutate.accept(r);
             assertThrows(ValidationException.class, () -> KeystoreEngine.validate(r));
         }
     }
@@ -243,6 +243,9 @@ class KeystoreEngineTest {
         KeystoreEngine.Request r = req();
         r.commonName = "Smith, John";
         r.password = new char[0]; // blank = auto
+        KeystoreEngine.validate(r);
+
+        r.password = "12345678".toCharArray(); // exact 8-char minimum
         KeystoreEngine.validate(r);
     }
 

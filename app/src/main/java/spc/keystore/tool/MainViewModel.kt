@@ -161,7 +161,11 @@ class MainViewModel : ViewModel() {
                 }
                 inspectEntries = entries
                 inspectBase64 = b64
-                if (entries.isEmpty()) inspectError = "No certificates found in this file"
+                if (entries.isEmpty()) {
+                    inspectError = "No certificates found in this file"
+                } else {
+                    inspectPassword = "" // no reason to keep the password in the form once unlocked
+                }
             } catch (e: IOException) {
                 inspectEntries = emptyList()
                 inspectBase64 = null

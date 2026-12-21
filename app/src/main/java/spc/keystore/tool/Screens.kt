@@ -254,6 +254,8 @@ private fun AboutDialog(
     showMessage: (String) -> Unit,
 ) {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var urlCopied by remember { mutableStateOf(false) }
     val repoUrl = "https://github.com/accountofunknown/Keystore-Tool"
     val versionLabel = remember(ctx) {
         runCatching {
@@ -269,8 +271,8 @@ private fun AboutDialog(
                 @Suppress("DEPRECATION")
                 pi.versionCode.toLong()
             }
-            "v${pi.versionName ?: "0.0.1"} (build $code)"
-        }.getOrDefault("v0.0.1")
+            "v${pi.versionName ?: "0.0.101"} (build $code)"
+        }.getOrDefault("v0.0.101")
     }
 
     AlertDialog(
@@ -354,14 +356,20 @@ private fun AboutDialog(
                 ) {
                     OutlinedButton(
                         onClick = {
-                            val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            cm.setPrimaryClip(ClipData.newPlainText("GitHub Repository", repoUrl))
-                            showMessage("Repository URL copied")
+                            copyToClipboard(ctx, "Repository URL", repoUrl, sensitive = false, showMessage = {})
+                            urlCopied = true
+                            scope.launch {
+                                delay(2000)
+                                urlCopied = false
+                            }
                         },
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                     ) {
-                        Text("Copy URL", style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            text = if (urlCopied) "Copied!" else "Copy URL",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
                     }
                     FilledTonalButton(
                         onClick = {
@@ -456,7 +464,7 @@ fun GenerateScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
         val r = vm.result
         if (uri != null && r != null) {
             saveToAsync(scope, ctx, uri, showMessage, "Saved upload certificate (.pem)", { vm.savedPem = true }) { out ->
-                out.write(r.certificatePem.toByteArray(StandardCharsets.UTF_8))
+                out.write(r.certificatePem.toByteArray(StandardCharsets.US_ASCII))
             }
         }
     }
@@ -907,7 +915,7 @@ private fun ResultCard(
                 CompactExportButton(
                     label = "Copy Base64",
                     iconRes = R.drawable.ic_copy,
-                    onClick = { copyToClipboard(ctx, "Keystore Base64", r.base64, sensitive = true, showMessage = showMessage) },
+                    onClick = { copyToClipboard(ctx, "Keystore Base64", r.base64(), sensitive = true, showMessage = showMessage) },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -929,7 +937,10 @@ private fun ResultCard(
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, r.certificateInfo)
                         }
-                        ctx.startActivity(Intent.createChooser(send, "Share certificate info"))
+                        val shared = runCatching {
+                            ctx.startActivity(Intent.createChooser(send, "Share certificate info"))
+                        }.isSuccess
+                        if (!shared) showMessage("No app found to share")
                     },
                     modifier = Modifier.weight(1f),
                 )
@@ -1011,7 +1022,7 @@ private fun CompactExportButton(
 fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var pendingPem by remember { mutableStateOf<String?>(null) }
+    var pendingPem by rememberSaveable { mutableStateOf<String?>(null) }
     val inspectPemLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-pem-file")) { uri ->
         val pem = pendingPem
         pendingPem = null
@@ -1200,8 +1211,13 @@ private fun EntryCard(
     val semantics = LocalKeystoreToolColors.current
     val now = Date()
     val expired = e.notAfter.before(now)
+    val notYetValid = e.notBefore.after(now)
     val daysLeft = (e.notAfter.time - now.time) / 86_400_000L
-    val statusText = if (expired) "EXPIRED" else "Valid · $daysLeft days left"
+    val statusText = when {
+        expired -> "EXPIRED"
+        notYetValid -> "NOT YET VALID"
+        else -> "Valid · $daysLeft days left"
+    }
 
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -1225,11 +1241,16 @@ private fun EntryCard(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
+                val invalidDate = expired || notYetValid
                 StatusPill(
-                    text = if (expired) "EXPIRED" else "Valid",
-                    container = if (expired) MaterialTheme.colorScheme.errorContainer else semantics.successContainer,
-                    content = if (expired) MaterialTheme.colorScheme.onErrorContainer else semantics.onSuccessContainer,
-                    iconRes = if (expired) null else R.drawable.ic_check,
+                    text = when {
+                        expired -> "EXPIRED"
+                        notYetValid -> "Not yet valid"
+                        else -> "Valid"
+                    },
+                    container = if (invalidDate) MaterialTheme.colorScheme.errorContainer else semantics.successContainer,
+                    content = if (invalidDate) MaterialTheme.colorScheme.onErrorContainer else semantics.onSuccessContainer,
+                    iconRes = if (invalidDate) null else R.drawable.ic_check,
                 )
             }
 
@@ -1246,11 +1267,16 @@ private fun EntryCard(
                 )
             }
 
+            val macLabel = when {
+                e.usesModernMac -> "Modern ${e.macAlgorithm} MAC"
+                e.macAlgorithm == "SHA-1" -> "Legacy SHA-1 MAC"
+                else -> "MAC: ${e.macAlgorithm}"
+            }
             StatusPill(
-                text = if (e.usesModernSha256Mac) "Modern SHA-256 MAC" else "Legacy SHA-1 MAC",
-                container = if (e.usesModernSha256Mac) semantics.successContainer else MaterialTheme.colorScheme.errorContainer,
-                content = if (e.usesModernSha256Mac) semantics.onSuccessContainer else MaterialTheme.colorScheme.onErrorContainer,
-                iconRes = if (e.usesModernSha256Mac) R.drawable.ic_shield_check else null,
+                text = macLabel,
+                container = if (e.usesModernMac) semantics.successContainer else MaterialTheme.colorScheme.errorContainer,
+                content = if (e.usesModernMac) semantics.onSuccessContainer else MaterialTheme.colorScheme.onErrorContainer,
+                iconRes = if (e.usesModernMac) R.drawable.ic_shield_check else null,
             )
 
             if (e.isKeyEntry && !e.keyUnlocksWithStorePassword) {
@@ -1328,7 +1354,10 @@ private fun EntryCard(
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, summary)
                         }
-                        ctx.startActivity(Intent.createChooser(send, "Share certificate info"))
+                        val shared = runCatching {
+                            ctx.startActivity(Intent.createChooser(send, "Share certificate info"))
+                        }.isSuccess
+                        if (!shared) showMessage("No app found to share")
                     },
                     modifier = Modifier.weight(1f),
                 )
@@ -1513,7 +1542,9 @@ private fun saveToAsync(
     scope.launch {
         try {
             withContext(Dispatchers.IO) {
-                val out = ctx.contentResolver.openOutputStream(uri) ?: throw IOException("Cannot open the chosen file")
+                val out = runCatching { ctx.contentResolver.openOutputStream(uri, "wt") }.getOrNull()
+                    ?: ctx.contentResolver.openOutputStream(uri)
+                    ?: throw IOException("Cannot open the chosen file")
                 out.use(write)
             }
             onSuccess()
@@ -1582,12 +1613,12 @@ private fun gradleCiSnippet(alias: String): String {
     |// app/build.gradle.kts (uses environment variables; never commit passwords)
     |signingConfigs {
     |    create("release") {
-    |        val ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
+    |        val ksPath = System.getenv("KEYSTORE_PATH")
     |        if (!ksPath.isNullOrBlank()) {
     |            storeFile = file(ksPath)
-    |            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-    |            keyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: "$safeAlias"
-    |            keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+    |            storePassword = System.getenv("KEYSTORE_PASSWORD")
+    |            keyAlias = System.getenv("KEY_ALIAS") ?: "$safeAlias"
+    |            keyPassword = System.getenv("KEY_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD")
     |        }
     |    }
     |}
@@ -1599,7 +1630,4 @@ private fun gradleCiSnippet(alias: String): String {
 """.trimMargin()
 }
 
-private fun sanitizeAlias(raw: String): String =
-    raw.trim()
-        .replace(Regex("[^A-Za-z0-9._-]+"), "_")
-        .trim('.', '_', '-')
+private fun sanitizeAlias(raw: String): String = BundleWriter.sanitizeAlias(raw)

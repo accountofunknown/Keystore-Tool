@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Shashank Poojari
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Fails if any engine class references an API newer than Android API 24 (these compile fine on a desktop JDK
 # and then crash on old phones). Scans the bytecode of build/main, which holds only Android-bound code.
 set -euo pipefail

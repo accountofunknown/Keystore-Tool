@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
@@ -34,7 +33,8 @@ class KeystoreInspectorTest {
         assertEquals("CN=Test App,OU=Apps,O=Studio,C=IN", e.subject);
         assertEquals("RSA 2048-bit", e.keyDescription);
         assertTrue("SHA384withRSA".equalsIgnoreCase(e.sigAlgorithm), "unexpected sigAlgorithm: " + e.sigAlgorithm);
-        assertTrue(e.usesModernSha256Mac, "Keystore Tool keystores must use modern SHA-256 MAC");
+        assertTrue(e.usesModernMac, "Keystore Tool keystores must use modern SHA-256 MAC");
+        assertEquals("SHA-256", e.macAlgorithm);
         assertEquals(res.certificatePem, e.certificatePem);
     }
 
