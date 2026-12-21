@@ -17,9 +17,47 @@ python3 - <<'PY'
 import zipfile
 z=zipfile.ZipFile("test.jar","w"); z.writestr("hello.txt","hello"); z.close()
 PY
+
 # Minimal valid APK (real binary manifest) so apksigner can verify it.
-AJ="$(find / -name android.jar -path '*platform*' 2>/dev/null | head -1)"
-aapt package -f -M fixture/AndroidManifest.xml -I "$AJ" -F test.apk || { echo "could not build fixture APK"; exit 2; }
+# 1) Try apt's aapt with android-sdk-platform-23 directly (fast, avoids scanning /).
+# 2) Fall back to $ANDROID_HOME build-tools aapt2 + latest platform android.jar if needed.
+build_fixture_apk() {
+  rm -f test.apk
+  local aj=""
+  for candidate in \
+    /usr/lib/android-sdk/platforms/android-23/android.jar \
+    /usr/lib/android-sdk/platforms/android-*/android.jar; do
+    if [[ -f "$candidate" ]]; then
+      aj="$candidate"
+      break
+    fi
+  done
+
+  if [[ -n "$aj" ]] && command -v aapt >/dev/null 2>&1; then
+    echo "Building fixture APK with aapt + $aj"
+    if aapt package -f -M fixture/AndroidManifest.xml -I "$aj" -F test.apk; then
+      return 0
+    fi
+  fi
+
+  if [[ -n "${ANDROID_HOME:-}" && -d "$ANDROID_HOME/build-tools" && -d "$ANDROID_HOME/platforms" ]]; then
+    local bt plat aapt2_bin
+    bt="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+    plat="$ANDROID_HOME/platforms/$(ls "$ANDROID_HOME/platforms" | sort -V | tail -1)/android.jar"
+    aapt2_bin="$bt/aapt2"
+    if [[ -x "$aapt2_bin" && -f "$plat" ]]; then
+      echo "Building fixture APK with $aapt2_bin + $plat"
+      if "$aapt2_bin" link -o test.apk --manifest fixture/AndroidManifest.xml -I "$plat"; then
+        return 0
+      fi
+    fi
+  fi
+
+  echo "could not build fixture APK"
+  return 2
+}
+
+build_fixture_apk || exit 2
 
 run_case() { # label alias password-or-empty keysize
   local label="$1"; export KEY_ALIAS="$2" INPUT_PASSWORD="$3" KEY_SIZE="$4"
@@ -27,16 +65,25 @@ run_case() { # label alias password-or-empty keysize
   local out="out_$label"; echo "=== CASE $label (alias=$KEY_ALIAS key=$KEY_SIZE typed-password='${INPUT_PASSWORD:+yes}') ==="
   gen "$out" || return
   export PW; PW="$(cat "$out/KEYSTORE_PASSWORD.txt")"
-  local want; want="$(sed -n 's/.*SHA256: //p' "$out/certificate_info.txt")"
+  local want; want="$(sed -n 's/.*SHA256: //p' "$out/certificate_info.txt" | head -1)"
+  [[ -n "$want" ]] || { bad "engine certificate_info.txt missing SHA256"; return; }
 
   for jh in /usr/lib/jvm/java-{8,11,17,21}-openjdk-amd64; do
     local v; v="$(basename "$jh" | cut -d- -f2)"
+    if [[ ! -x "$jh/bin/keytool" ]]; then
+      bad "keytool JDK $v not found at $jh/bin/keytool"
+      continue
+    fi
     local got; got="$("$jh/bin/keytool" -list -v -keystore "$out/release.p12" -storetype PKCS12 -storepass:env PW 2>&1 | sed -n 's/.*SHA256: //p' | head -1)"
     [[ "$got" == "$want" ]] && ok "keytool JDK $v lists key, SHA-256 matches engine" || bad "keytool JDK $v (got '$got')"
   done
 
   for jh in /usr/lib/jvm/java-{17,21}-openjdk-amd64; do
     local v; v="$(basename "$jh" | cut -d- -f2)"; cp test.jar "j$v.jar"
+    if [[ ! -x "$jh/bin/jarsigner" ]]; then
+      bad "jarsigner JDK $v not found at $jh/bin/jarsigner"
+      continue
+    fi
     if "$jh/bin/jarsigner" -keystore "$out/release.p12" -storetype PKCS12 -storepass:env PW -sigalg SHA256withRSA -digestalg SHA-256 "j$v.jar" "$KEY_ALIAS" >/dev/null 2>&1 \
        && "$jh/bin/jarsigner" -verify "j$v.jar" 2>&1 | grep -q "jar verified"; then ok "jarsigner JDK $v signed + verified jar (alias given as '$KEY_ALIAS')"; else bad "jarsigner JDK $v"; fi
   done
