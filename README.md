@@ -1,18 +1,19 @@
 # Keystore Tool
 
-[Keystore Tool CI](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Faccountofunknown%2FKeystore-Tool%2Factions%2Fworkflows%2FKeystore-Tool.yml)
-[Engine CI](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Faccountofunknown%2FKeystore-Tool%2Factions%2Fworkflows%2Fengine-ci.yml)
-[Latest Release](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Faccountofunknown%2FKeystore-Tool%2Freleases)
-[Downloads](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Faccountofunknown%2FKeystore-Tool%2Freleases)
-[Last Commit](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Faccountofunknown%2FKeystore-Tool%2Fcommits%2Fmain)
-[Repo Size](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Faccountofunknown%2FKeystore-Tool)
-[GitHub Stars](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2Faccountofunknown%2FKeystore-Tool%2Fstargazers)
+[![Keystore Tool CI](https://github.com/accountofunknown/Keystore-Tool/actions/workflows/Keystore-Tool.yml/badge.svg)](https://github.com/accountofunknown/Keystore-Tool/actions/workflows/Keystore-Tool.yml)
+[![Engine CI](https://github.com/accountofunknown/Keystore-Tool/actions/workflows/engine-ci.yml/badge.svg)](https://github.com/accountofunknown/Keystore-Tool/actions/workflows/engine-ci.yml)
+[![License: GPL v3](https://img.shields.io/github/license/accountofunknown/Keystore-Tool?style=flat-square&color=blue)](LICENSE)
+[![Latest Release](https://img.shields.io/github/v/release/accountofunknown/Keystore-Tool?include_prereleases&style=flat-square&color=006A60)](https://github.com/accountofunknown/Keystore-Tool/releases)
+[![Downloads](https://img.shields.io/github/downloads/accountofunknown/Keystore-Tool/total?style=flat-square&color=4FD8C9)](https://github.com/accountofunknown/Keystore-Tool/releases)
+[![Last Commit](https://img.shields.io/github/last-commit/accountofunknown/Keystore-Tool?style=flat-square)](https://github.com/accountofunknown/Keystore-Tool/commits/main)
+[![Repo Size](https://img.shields.io/github/repo-size/accountofunknown/Keystore-Tool?style=flat-square)](https://github.com/accountofunknown/Keystore-Tool)
+[![GitHub Stars](https://img.shields.io/github/stars/accountofunknown/Keystore-Tool?style=flat-square)](https://github.com/accountofunknown/Keystore-Tool/stargazers)
 
-
-
-
-
-
+![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B%20(API%2024)-3DDC84?style=flat-square&logo=android&logoColor=white)
+![Kotlin 2.2](https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)
+![Bouncy Castle 1.87](https://img.shields.io/badge/Bouncy%20Castle-1.87-0F1415?style=flat-square)
+![Zero Permissions](https://img.shields.io/badge/Permissions-None%20(100%25%20Offline)-006A60?style=flat-square)
 
 **Keystore Tool** (`spc.keystore.tool`) is a 100% offline Android app for generating and inspecting PKCS12 (`.p12`) app signing keystores—with zero network or storage permissions.
 
@@ -86,3 +87,11 @@ Add these under **Settings → Secrets and variables → Actions** to enable sig
 ```
 
 Output APKs are written to `app/build/outputs/apk/<buildType>/KeystoreTool-v<version>-build<run>-<buildType>.apk`.
+
+---
+
+## License
+
+Copyright © 2026 Shashank Vishwanath Poojari.
+
+This project is licensed under the **GNU General Public License v3.0**—see the [LICENSE](LICENSE) file for full details.

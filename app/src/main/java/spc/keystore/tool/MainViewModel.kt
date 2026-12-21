@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Shashank Vishwanath Poojari
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package spc.keystore.tool
 
 import androidx.compose.runtime.getValue
