@@ -4,52 +4,19 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:rotation="0" android:pivotX="54" android:pivotY="54">
+
+    <group
+        android:translateX="-5.57"
+        android:translateY="-2.81"
+        android:scaleX="0.23"
+        android:scaleY="0.23">
+
         <path
             android:fillColor="#FFFFFF"
             android:fillType="evenOdd"
-            android:pathData="M54,46.4 A5.4,5.4 0 1,1 54,35.6 A5.4,5.4 0 1,1 54,46.4 Z M54,43.7 A1.9,1.9 0 1,0 54,39.9 A1.9,1.9 0 1,0 54,43.7 Z M52.0,36.2 L52.0,22.8 L53.6,21.0 L55.4,21.0 L56.0,23.5 L57.9,24.8 L57.9,26.6 L56.2,27.5 L57.9,29.0 L57.9,30.6 L56.2,31.4 L57.3,32.8 L56.0,34.4 L56.0,36.2 Z" />
-    </group>
-    <group android:rotation="45" android:pivotX="54" android:pivotY="54">
+            android:pathData="M292,152 A62,62 0 1,1 292,276 A62,62 0 1,1 292,152 Z M300,188 A19,19 0 1,0 300,226 A19,19 0 1,0 300,188 Z" />
         <path
             android:fillColor="#FFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M54,46.4 A5.4,5.4 0 1,1 54,35.6 A5.4,5.4 0 1,1 54,46.4 Z M54,43.7 A1.9,1.9 0 1,0 54,39.9 A1.9,1.9 0 1,0 54,43.7 Z M52.0,36.2 L52.0,22.8 L53.6,21.0 L55.4,21.0 L56.0,23.5 L57.9,24.8 L57.9,26.6 L56.2,27.5 L57.9,29.0 L57.9,30.6 L56.2,31.4 L57.3,32.8 L56.0,34.4 L56.0,36.2 Z" />
-    </group>
-    <group android:rotation="90" android:pivotX="54" android:pivotY="54">
-        <path
-            android:fillColor="#FFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M54,46.4 A5.4,5.4 0 1,1 54,35.6 A5.4,5.4 0 1,1 54,46.4 Z M54,43.7 A1.9,1.9 0 1,0 54,39.9 A1.9,1.9 0 1,0 54,43.7 Z M52.0,36.2 L52.0,22.8 L53.6,21.0 L55.4,21.0 L56.0,23.5 L57.9,24.8 L57.9,26.6 L56.2,27.5 L57.9,29.0 L57.9,30.6 L56.2,31.4 L57.3,32.8 L56.0,34.4 L56.0,36.2 Z" />
-    </group>
-    <group android:rotation="135" android:pivotX="54" android:pivotY="54">
-        <path
-            android:fillColor="#FFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M54,46.4 A5.4,5.4 0 1,1 54,35.6 A5.4,5.4 0 1,1 54,46.4 Z M54,43.7 A1.9,1.9 0 1,0 54,39.9 A1.9,1.9 0 1,0 54,43.7 Z M52.0,36.2 L52.0,22.8 L53.6,21.0 L55.4,21.0 L56.0,23.5 L57.9,24.8 L57.9,26.6 L56.2,27.5 L57.9,29.0 L57.9,30.6 L56.2,31.4 L57.3,32.8 L56.0,34.4 L56.0,36.2 Z" />
-    </group>
-    <group android:rotation="180" android:pivotX="54" android:pivotY="54">
-        <path
-            android:fillColor="#FFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M54,46.4 A5.4,5.4 0 1,1 54,35.6 A5.4,5.4 0 1,1 54,46.4 Z M54,43.7 A1.9,1.9 0 1,0 54,39.9 A1.9,1.9 0 1,0 54,43.7 Z M52.0,36.2 L52.0,22.8 L53.6,21.0 L55.4,21.0 L56.0,23.5 L57.9,24.8 L57.9,26.6 L56.2,27.5 L57.9,29.0 L57.9,30.6 L56.2,31.4 L57.3,32.8 L56.0,34.4 L56.0,36.2 Z" />
-    </group>
-    <group android:rotation="225" android:pivotX="54" android:pivotY="54">
-        <path
-            android:fillColor="#FFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M54,46.4 A5.4,5.4 0 1,1 54,35.6 A5.4,5.4 0 1,1 54,46.4 Z M54,43.7 A1.9,1.9 0 1,0 54,39.9 A1.9,1.9 0 1,0 54,43.7 Z M52.0,36.2 L52.0,22.8 L53.6,21.0 L55.4,21.0 L56.0,23.5 L57.9,24.8 L57.9,26.6 L56.2,27.5 L57.9,29.0 L57.9,30.6 L56.2,31.4 L57.3,32.8 L56.0,34.4 L56.0,36.2 Z" />
-    </group>
-    <group android:rotation="270" android:pivotX="54" android:pivotY="54">
-        <path
-            android:fillColor="#FFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M54,46.4 A5.4,5.4 0 1,1 54,35.6 A5.4,5.4 0 1,1 54,46.4 Z M54,43.7 A1.9,1.9 0 1,0 54,39.9 A1.9,1.9 0 1,0 54,43.7 Z M52.0,36.2 L52.0,22.8 L53.6,21.0 L55.4,21.0 L56.0,23.5 L57.9,24.8 L57.9,26.6 L56.2,27.5 L57.9,29.0 L57.9,30.6 L56.2,31.4 L57.3,32.8 L56.0,34.4 L56.0,36.2 Z" />
-    </group>
-    <group android:rotation="315" android:pivotX="54" android:pivotY="54">
-        <path
-            android:fillColor="#FFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M54,46.4 A5.4,5.4 0 1,1 54,35.6 A5.4,5.4 0 1,1 54,46.4 Z M54,43.7 A1.9,1.9 0 1,0 54,39.9 A1.9,1.9 0 1,0 54,43.7 Z M52.0,36.2 L52.0,22.8 L53.6,21.0 L55.4,21.0 L56.0,23.5 L57.9,24.8 L57.9,26.6 L56.2,27.5 L57.9,29.0 L57.9,30.6 L56.2,31.4 L57.3,32.8 L56.0,34.4 L56.0,36.2 Z" />
+            android:pathData="M254,216 L164,306 L164,342 L212,342 L212,316 L242,316 L242,286 L284,244 Z" />
     </group>
 </vector>
