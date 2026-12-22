@@ -27,7 +27,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -76,9 +79,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -130,6 +134,7 @@ fun App(vm: MainViewModel = viewModel(), darkTheme: Boolean = false) {
 
     val activeResult = vm.result
     val showingResult = !showAbout && vm.showResultScreen && activeResult != null
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     BackHandler(enabled = showAbout || showingResult) {
         if (showAbout) {
@@ -142,10 +147,7 @@ fun App(vm: MainViewModel = viewModel(), darkTheme: Boolean = false) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = {
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.navigationBarsPadding(),
-            )
+            SnackbarHost(hostState = snackbarHostState)
         },
         topBar = {
             when {
@@ -166,7 +168,7 @@ fun App(vm: MainViewModel = viewModel(), darkTheme: Boolean = false) {
             }
         },
         bottomBar = {
-            if (!showAbout && !showingResult) {
+            if (!showAbout && !showingResult && !imeVisible) {
                 KeystoreBottomBar(
                     selected = vm.screen,
                     onSelect = { vm.screen = it },
@@ -177,8 +179,9 @@ fun App(vm: MainViewModel = viewModel(), darkTheme: Boolean = false) {
         Box(
             modifier = Modifier
                 .padding(padding)
-                .fillMaxSize()
-                .imePadding(),
+                .consumeWindowInsets(padding)
+                .imePadding()
+                .fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
             Box(
@@ -244,8 +247,7 @@ private fun MainTopBar(
                     }
                     Text(
                         text = "Keystore Tool",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -281,7 +283,7 @@ private fun MainTopBar(
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(40.dp),
                     ) {
                         IconButton(onClick = onToggleTheme) {
                             Icon(
@@ -297,7 +299,7 @@ private fun MainTopBar(
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(40.dp),
                     ) {
                         IconButton(onClick = onShowAbout) {
                             Icon(
@@ -362,7 +364,7 @@ private fun KeyReadyTopBar(
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(40.dp),
                     ) {
                         IconButton(onClick = onBack) {
                             Icon(
@@ -377,6 +379,8 @@ private fun KeyReadyTopBar(
                         text = "Key Ready",
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Surface(
@@ -432,7 +436,7 @@ private fun AboutTopBar(onBack: () -> Unit) {
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(40.dp),
                     ) {
                         IconButton(onClick = onBack) {
                             Icon(
@@ -447,6 +451,8 @@ private fun AboutTopBar(onBack: () -> Unit) {
                         text = "About & Security",
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Surface(
@@ -556,6 +562,7 @@ private fun GenerateScreen(
     onOpenResult: () -> Unit,
 ) {
     val scrollState = rememberScrollState()
+    val focusManager = LocalFocusManager.current
     var showOptionalFields by rememberSaveable { mutableStateOf(false) }
 
     val hasOptionalError = listOf("orgUnit", "locality", "state", "validityDays").any { vm.errors.containsKey(it) }
@@ -698,15 +705,23 @@ private fun GenerateScreen(
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Text(
-                        text = "Auto-generate 128-bit",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable { vm.password = ""; vm.clearFieldError("password") }
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
-                    )
+                    if (vm.password.isEmpty()) {
+                        Text(
+                            text = "Auto 128-bit active",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = semantics.successAccent,
+                        )
+                    } else {
+                        Text(
+                            text = "Reset to auto 128-bit",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable { vm.password = ""; vm.clearFieldError("password") }
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                        )
+                    }
                 }
                 PasswordInput(
                     value = vm.password,
@@ -937,12 +952,15 @@ private fun GenerateScreen(
 
         // Primary CTA
         Button(
-            onClick = { vm.generate() },
+            onClick = {
+                focusManager.clearFocus()
+                vm.generate()
+            },
             enabled = !vm.generating,
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp),
+                .height(52.dp),
         ) {
             if (vm.generating) {
                 CircularProgressIndicator(
@@ -1276,7 +1294,7 @@ private fun KeyReadyScreen(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
+                    .height(52.dp),
             ) {
                 Icon(
                     painter = painterResource(if (vm.savedZip) R.drawable.ic_check else R.drawable.ic_archive),
@@ -1329,8 +1347,10 @@ private fun KeyReadyScreen(
                     }.isSuccess
                     if (!shared) showMessage("No app found to share")
                 },
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_share),
@@ -1516,6 +1536,7 @@ private fun QuickExportTile(
 @Composable
 private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
     val ctx = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     var pendingPem by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -1621,15 +1642,21 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
                         placeholder = "Keystore password",
                         error = if (vm.inspectError != null) "" else null,
                         imeAction = ImeAction.Done,
-                        onDone = { if (vm.inspectFileName != null && !vm.inspecting) vm.inspect() },
+                        onDone = {
+                            focusManager.clearFocus()
+                            if (vm.inspectFileName != null && !vm.inspecting) vm.inspect()
+                        },
                     )
                 }
                 Button(
-                    onClick = { vm.inspect() },
+                    onClick = {
+                        focusManager.clearFocus()
+                        vm.inspect()
+                    },
                     enabled = vm.inspectFileName != null && !vm.inspecting,
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(horizontal = 18.dp),
-                    modifier = Modifier.height(54.dp),
+                    modifier = Modifier.height(52.dp),
                 ) {
                     if (vm.inspecting) {
                         CircularProgressIndicator(
@@ -1765,6 +1792,7 @@ private fun EntryCard(
 
         // MAC + Key Size Pills
         Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1859,7 +1887,7 @@ private fun EntryCard(
             Button(
                 onClick = onExportPem,
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.weight(1f).height(46.dp),
+                modifier = Modifier.weight(1f).height(48.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_save),
@@ -1891,7 +1919,7 @@ private fun EntryCard(
                     if (!shared) showMessage("No app found to share")
                 },
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.weight(1f).height(46.dp),
+                modifier = Modifier.weight(1f).height(48.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_share),
@@ -2300,6 +2328,7 @@ private fun LabeledInput(
     capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
     imeAction: ImeAction = ImeAction.Next,
 ) {
+    val focusManager = LocalFocusManager.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = label,
@@ -2329,6 +2358,9 @@ private fun LabeledInput(
                 keyboardType = keyboard,
                 capitalization = capitalization,
                 imeAction = imeAction,
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = { focusManager.clearFocus() },
             ),
             modifier = Modifier.fillMaxWidth(),
         )
