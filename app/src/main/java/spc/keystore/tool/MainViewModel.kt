@@ -19,14 +19,56 @@ import spc.keystore.tool.engine.ValidationException
 
 enum class Screen { GENERATE, INSPECT }
 
+enum class KeyPreset(val label: String) {
+    PLAY_STORE("Play Store Release"),
+    INTERNAL_QA("Internal QA"),
+    CUSTOM_BLANK("Custom Blank"),
+}
+
 /** All screen state lives here so it survives rotation. No Android UI classes: testable on a plain JVM. */
 class MainViewModel : ViewModel() {
 
     var themeMode by mutableStateOf(ThemeMode.SYSTEM)
     var screen by mutableStateOf(Screen.GENERATE)
+    var selectedPreset by mutableStateOf<KeyPreset?>(null)
+
+    fun clearFieldError(field: String) {
+        if (errors.containsKey(field)) errors = errors - field
+    }
+    var showResultScreen by mutableStateOf(false)
 
     fun toggleTheme(currentlyDark: Boolean) {
         themeMode = if (currentlyDark) ThemeMode.LIGHT else ThemeMode.DARK
+    }
+
+    fun applyPreset(preset: KeyPreset) {
+        selectedPreset = preset
+        errors = emptyMap()
+        generateError = null
+        when (preset) {
+            KeyPreset.PLAY_STORE -> {
+                alias = "upload-release"
+                keySize = 4096
+                validity = "10000"
+            }
+            KeyPreset.INTERNAL_QA -> {
+                alias = "qa-debug"
+                keySize = 2048
+                validity = "365"
+            }
+            KeyPreset.CUSTOM_BLANK -> {
+                alias = ""
+                password = ""
+                commonName = ""
+                organization = ""
+                country = ""
+                orgUnit = ""
+                locality = ""
+                state = ""
+                validity = ""
+                keySize = 4096
+            }
+        }
     }
 
     // ---- Generate form (all blank by default; blank optional fields use the documented defaults)
@@ -46,6 +88,9 @@ class MainViewModel : ViewModel() {
     var generating by mutableStateOf(false)
     var generateError by mutableStateOf<String?>(null)
     var result by mutableStateOf<KeystoreEngine.Result?>(null)
+    var resultKeySize by mutableIntStateOf(4096)
+    var resultValidityDays by mutableIntStateOf(10000)
+    var resultSubjectDn by mutableStateOf("")
 
     var savedP12 by mutableStateOf(false)
     var savedZip by mutableStateOf(false)
@@ -57,6 +102,7 @@ class MainViewModel : ViewModel() {
 
     // ---- Inspect
     var inspectFileName by mutableStateOf<String?>(null)
+    var inspectFileSize by mutableStateOf<Long?>(null)
     var inspectPassword by mutableStateOf("")
     var inspectEntries by mutableStateOf<List<KeystoreInspector.Entry>>(emptyList())
     var inspectBase64 by mutableStateOf<String?>(null)
@@ -94,17 +140,28 @@ class MainViewModel : ViewModel() {
         }
         errors = emptyMap()
         generating = true
+        val chosenKeySize = r.keySize
+        val chosenValidityDays = r.validityDays
         viewModelScope.launch {
             try {
                 val res = withContext(Dispatchers.Default) { KeystoreEngine.generate(r) }
                 result?.wipe()
                 result = res
+                resultKeySize = chosenKeySize
+                resultValidityDays = chosenValidityDays
+                resultSubjectDn = res.certificateInfo
+                    .lineSequence()
+                    .firstOrNull { it.startsWith("Owner: ") }
+                    ?.removePrefix("Owner: ")
+                    ?.trim()
+                    .orEmpty()
                 includePasswordInZip = false
                 savedP12 = false
                 savedZip = false
                 savedPassword = false
                 savedPem = false
-                password = "" // the result card shows it; no reason to keep it in the form
+                password = "" // the result screen shows it; no reason to keep it in the form
+                showResultScreen = true
             } catch (e: Exception) {
                 generateError = e.message ?: e.javaClass.simpleName
             } finally {
@@ -117,6 +174,8 @@ class MainViewModel : ViewModel() {
     fun clearResult() {
         result?.wipe()
         result = null
+        resultSubjectDn = ""
+        showResultScreen = false
         includePasswordInZip = false
         savedP12 = false
         savedZip = false
@@ -127,6 +186,7 @@ class MainViewModel : ViewModel() {
     fun loadKeystoreFile(name: String?, bytes: ByteArray) {
         inspectBytes?.fill(0)
         inspectFileName = name ?: "keystore"
+        inspectFileSize = bytes.size.toLong()
         inspectBytes = bytes
         inspectEntries = emptyList()
         inspectBase64 = null
@@ -137,6 +197,7 @@ class MainViewModel : ViewModel() {
         inspectBytes?.fill(0)
         inspectBytes = null
         inspectFileName = null
+        inspectFileSize = null
         inspectPassword = ""
         inspectEntries = emptyList()
         inspectBase64 = null
@@ -169,7 +230,7 @@ class MainViewModel : ViewModel() {
             } catch (e: IOException) {
                 inspectEntries = emptyList()
                 inspectBase64 = null
-                inspectError = "Wrong password, or not a PKCS12 (.p12 / .pfx) file"
+                inspectError = "MAC verification failed. Check your password and try again."
             } catch (e: Exception) {
                 inspectEntries = emptyList()
                 inspectBase64 = null
