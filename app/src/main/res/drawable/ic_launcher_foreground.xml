@@ -5,12 +5,17 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Maps 512x512 SVG center (256,256) to (54,54) with r=192 -> 31dp (inside 66dp safe zone) -->
+    <!-- Maps 512x512 SVG center (256,256) to (54,54) with r=224 -> 33dp (66dp safe zone) -->
     <group
-        android:translateX="12.6667"
-        android:translateY="12.6667"
-        android:scaleX="0.161458"
-        android:scaleY="0.161458">
+        android:translateX="16.2857"
+        android:translateY="16.2857"
+        android:scaleX="0.147321"
+        android:scaleY="0.147321">
+
+        <!-- Outer mint-teal circular ring (r=224, transparent outside) -->
+        <path
+            android:fillColor="#86D6BE"
+            android:pathData="M256,32 A224,224 0 1,1 256,480 A224,224 0 1,1 256,32 Z" />
 
         <!-- Deep dark-teal separator ring (r=192) -->
         <path
