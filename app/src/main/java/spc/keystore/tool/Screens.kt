@@ -229,49 +229,54 @@ private fun MainTopBar(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f, fill = false),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f),
                 ) {
                     Image(
                         painter = painterResource(R.drawable.ic_brand_logo),
                         contentDescription = "Keystore Tool logo",
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(40.dp),
                     )
-                    Text(
-                        text = "Keystore Tool",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Keystore Tool",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = semantics.successContainer,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_shield_check),
+                                    contentDescription = null,
+                                    tint = semantics.successAccent,
+                                    modifier = Modifier.size(11.dp),
+                                )
+                                Text(
+                                    text = "100% Offline",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        lineHeight = 12.sp,
+                                    ),
+                                    color = semantics.onSuccessContainer,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = semantics.successContainer,
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_shield_check),
-                                contentDescription = null,
-                                tint = semantics.successAccent,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Text(
-                                text = "100% Offline",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = semantics.onSuccessContainer,
-                                maxLines = 1,
-                            )
-                        }
-                    }
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -352,6 +357,7 @@ private fun KeyReadyTopBar(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
                 ) {
                     Surface(
                         shape = CircleShape,
@@ -419,26 +425,26 @@ private fun AboutTopBar(onBack: () -> Unit) {
                     .statusBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.size(40.dp),
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_arrow_back),
-                                contentDescription = "Back",
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = "Back",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Text(
                         text = "About & Security",
                         style = MaterialTheme.typography.titleLarge,
@@ -446,27 +452,31 @@ private fun AboutTopBar(onBack: () -> Unit) {
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                }
-                Surface(
-                    shape = CircleShape,
-                    color = semantics.successContainer,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    Surface(
+                        shape = CircleShape,
+                        color = semantics.successContainer,
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_shield_check),
-                            contentDescription = null,
-                            tint = semantics.successAccent,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            text = "100% Offline",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = semantics.onSuccessContainer,
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_shield_check),
+                                contentDescription = null,
+                                tint = semantics.successAccent,
+                                modifier = Modifier.size(11.dp),
+                            )
+                            Text(
+                                text = "100% Offline",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    lineHeight = 12.sp,
+                                ),
+                                color = semantics.onSuccessContainer,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
