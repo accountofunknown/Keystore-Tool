@@ -9,16 +9,18 @@ plugins {
 
 val bcVersion = "1.87"
 
-// Read versionName and build number from Gradle properties or CI env vars, with safe local defaults.
+// Static release version defaults (deterministic for F-Droid and local builds; overridable via -P).
+val defaultVersionName = "0.0.150"
+val defaultVersionCode = 150
+
 val appVersionName: String = (
     project.findProperty("versionName")?.toString()?.trim()?.removePrefix("v")
         ?.takeIf { it.isNotEmpty() }
-        ?: "0.0.150"
+        ?: defaultVersionName
 )
-val appBuildNumber: Int = (
+val appVersionCode: Int = (
     project.findProperty("versionCode")?.toString()?.toIntOrNull()
-        ?: System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
-        ?: 1
+        ?: defaultVersionCode
 ).coerceAtLeast(1)
 
 android {
@@ -29,7 +31,7 @@ android {
         applicationId = "spc.keystore.tool"
         minSdk = 24
         targetSdk = 36
-        versionCode = appBuildNumber
+        versionCode = appVersionCode
         versionName = appVersionName
     }
 
@@ -50,7 +52,7 @@ android {
 
     buildTypes {
         debug {
-            versionNameSuffix = "-debug.$appBuildNumber"
+            versionNameSuffix = "-debug.$appVersionCode"
         }
         release {
             isMinifyEnabled = !project.hasProperty("noMinify")
@@ -65,7 +67,7 @@ android {
     applicationVariants.all {
         val buildTypeName = buildType.name
         val vName = appVersionName
-        val vCode = appBuildNumber
+        val vCode = appVersionCode
         outputs.all {
             val out = this as? BaseVariantOutputImpl
             out?.outputFileName = "KeystoreTool-v${vName}-build${vCode}-${buildTypeName}.apk"
