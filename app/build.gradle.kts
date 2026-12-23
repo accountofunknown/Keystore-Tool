@@ -13,7 +13,7 @@ val bcVersion = "1.87"
 val appVersionName: String = (
     project.findProperty("versionName")?.toString()?.trim()?.removePrefix("v")
         ?.takeIf { it.isNotEmpty() }
-        ?: "0.0.101"
+        ?: "0.0.150"
 )
 val appBuildNumber: Int = (
     project.findProperty("versionCode")?.toString()?.toIntOrNull()
@@ -35,12 +35,12 @@ android {
 
     // CI passes a real keystore through env vars (see .github/workflows/Keystore-Tool.yml).
     // Never silently fall back to the debug key on release builds.
-    val ciKeystore = System.getenv("KEYSTORE_PATH")
-    val hasCiSigning = !ciKeystore.isNullOrEmpty()
+    val ciKeystore = System.getenv("KEYSTORE_PATH").orEmpty()
+    val hasCiSigning = ciKeystore.isNotEmpty()
     signingConfigs {
         if (hasCiSigning) {
             create("ci") {
-                storeFile = file(ciKeystore!!)
+                storeFile = file(ciKeystore)
                 storePassword = System.getenv("KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("KEY_ALIAS")
                 keyPassword = System.getenv("KEY_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD")

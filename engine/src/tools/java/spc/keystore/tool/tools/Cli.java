@@ -35,13 +35,17 @@ public final class Cli {
         if (!v.isEmpty()) r.validityDays = Integer.parseInt(v);
         if (!k.isEmpty()) r.keySize = Integer.parseInt(k);
 
+        KeystoreEngine.Result res = null;
         try {
-            KeystoreEngine.Result res = KeystoreEngine.generate(r);
+            res = KeystoreEngine.generate(r);
             Files.write(new File(dir, "release.p12").toPath(), res.p12);
             Files.write(new File(dir, "ANDROID_KEYSTORE_BASE64.txt").toPath(), res.base64().getBytes(StandardCharsets.US_ASCII));
             byte[] pwb = res.passwordUtf8();
-            Files.write(new File(dir, "KEYSTORE_PASSWORD.txt").toPath(), pwb);
-            java.util.Arrays.fill(pwb, (byte) 0);
+            try {
+                Files.write(new File(dir, "KEYSTORE_PASSWORD.txt").toPath(), pwb);
+            } finally {
+                java.util.Arrays.fill(pwb, (byte) 0);
+            }
             Files.write(new File(dir, "certificate_info.txt").toPath(), res.certificateInfo.getBytes(StandardCharsets.UTF_8));
             Files.write(new File(dir, "upload_certificate.pem").toPath(), res.certificatePem.getBytes(StandardCharsets.US_ASCII));
             try (FileOutputStream z = new FileOutputStream(new File(dir, "bundle.zip"))) {
@@ -51,6 +55,9 @@ public final class Cli {
         } catch (ValidationException e) {
             System.err.println("INVALID " + e.field + ": " + e.getMessage());
             System.exit(1);
+        } finally {
+            if (r.password != null) java.util.Arrays.fill(r.password, '\0');
+            if (res != null) res.wipe();
         }
     }
 

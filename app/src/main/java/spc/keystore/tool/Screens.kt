@@ -694,6 +694,7 @@ private fun GenerateScreen(
                 onChange = { vm.alias = it; vm.selectedPreset = null; vm.clearFieldError("alias") },
                 placeholder = "upload-release",
                 error = vm.errors["alias"],
+                enabled = !vm.generating,
                 imeAction = ImeAction.Next,
             )
 
@@ -721,7 +722,7 @@ private fun GenerateScreen(
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .clickable { vm.password = ""; vm.clearFieldError("password") }
+                                .clickable(enabled = !vm.generating) { vm.password = ""; vm.clearFieldError("password") }
                                 .padding(horizontal = 6.dp, vertical = 4.dp),
                         )
                     }
@@ -731,6 +732,7 @@ private fun GenerateScreen(
                     onChange = { vm.password = it; vm.clearFieldError("password") },
                     placeholder = "Leave blank to auto-generate",
                     error = vm.errors["password"],
+                    enabled = !vm.generating,
                     imeAction = ImeAction.Next,
                 )
                 // 3-segment strength bar + label
@@ -796,6 +798,7 @@ private fun GenerateScreen(
                 onChange = { vm.commonName = it; vm.clearFieldError("commonName") },
                 placeholder = "Your Name or App",
                 error = vm.errors["commonName"],
+                enabled = !vm.generating,
                 imeAction = ImeAction.Next,
             )
             LabeledInput(
@@ -804,6 +807,7 @@ private fun GenerateScreen(
                 onChange = { vm.organization = it; vm.clearFieldError("organization") },
                 placeholder = "Your Studio or Company",
                 error = vm.errors["organization"],
+                enabled = !vm.generating,
                 imeAction = ImeAction.Next,
             )
             LabeledInput(
@@ -816,6 +820,7 @@ private fun GenerateScreen(
                 placeholder = "IN",
                 helper = "2-letter ISO code, e.g. IN or US",
                 error = vm.errors["country"],
+                enabled = !vm.generating,
                 capitalization = KeyboardCapitalization.Characters,
                 imeAction = if (optionalExpanded) ImeAction.Next else ImeAction.Done,
             )
@@ -854,6 +859,7 @@ private fun GenerateScreen(
                         onChange = { vm.orgUnit = it; vm.clearFieldError("orgUnit") },
                         placeholder = "Mobile Apps",
                         error = vm.errors["orgUnit"],
+                        enabled = !vm.generating,
                         imeAction = ImeAction.Next,
                     )
                     LabeledInput(
@@ -862,6 +868,7 @@ private fun GenerateScreen(
                         onChange = { vm.locality = it; vm.clearFieldError("locality") },
                         placeholder = "Pune",
                         error = vm.errors["locality"],
+                        enabled = !vm.generating,
                         imeAction = ImeAction.Next,
                     )
                     LabeledInput(
@@ -870,6 +877,7 @@ private fun GenerateScreen(
                         onChange = { vm.state = it; vm.clearFieldError("state") },
                         placeholder = "Maharashtra",
                         error = vm.errors["state"],
+                        enabled = !vm.generating,
                         imeAction = ImeAction.Next,
                     )
                     LabeledInput(
@@ -883,6 +891,7 @@ private fun GenerateScreen(
                         placeholder = "10000",
                         helper = "Blank = 10,000 days (~27 years)",
                         error = vm.errors["validityDays"],
+                        enabled = !vm.generating,
                         keyboard = KeyboardType.Number,
                         imeAction = ImeAction.Done,
                     )
@@ -1607,7 +1616,7 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .clickable { picker.launch(arrayOf("*/*")) },
+                    .clickable(enabled = !vm.inspecting) { picker.launch(arrayOf("*/*")) },
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -1659,6 +1668,7 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
                         onChange = { vm.inspectPassword = it; vm.inspectError = null },
                         placeholder = "Keystore password",
                         error = if (isPasswordError) "" else null,
+                        enabled = !vm.inspecting,
                         imeAction = ImeAction.Done,
                         onDone = {
                             focusManager.clearFocus()
@@ -1970,8 +1980,8 @@ private fun AboutScreen(showMessage: (String) -> Unit) {
                 @Suppress("DEPRECATION")
                 ctx.packageManager.getPackageInfo(ctx.packageName, 0)
             }
-            "v${pi.versionName ?: "0.0.101"} · spc.keystore.tool"
-        }.getOrDefault("v0.0.101 · spc.keystore.tool")
+            "v${pi.versionName ?: "0.0.150"} · spc.keystore.tool"
+        }.getOrDefault("v0.0.150 · spc.keystore.tool")
     }
 
     Column(
@@ -2336,6 +2346,7 @@ private fun LabeledInput(
     placeholder: String,
     error: String? = null,
     helper: String? = null,
+    enabled: Boolean = true,
     keyboard: KeyboardType = KeyboardType.Text,
     capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
     imeAction: ImeAction = ImeAction.Next,
@@ -2350,6 +2361,7 @@ private fun LabeledInput(
         OutlinedTextField(
             value = value,
             onValueChange = onChange,
+            enabled = enabled,
             placeholder = {
                 Text(
                     text = placeholder,
@@ -2385,6 +2397,7 @@ private fun PasswordInput(
     onChange: (String) -> Unit,
     placeholder: String,
     error: String? = null,
+    enabled: Boolean = true,
     imeAction: ImeAction = ImeAction.Next,
     onDone: (() -> Unit)? = null,
 ) {
@@ -2393,6 +2406,7 @@ private fun PasswordInput(
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
+        enabled = enabled,
         placeholder = {
             Text(
                 text = placeholder,
