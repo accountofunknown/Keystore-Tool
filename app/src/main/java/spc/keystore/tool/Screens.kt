@@ -107,6 +107,7 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -543,7 +544,7 @@ private fun BottomNavItem(
         ) {
             Icon(
                 painter = painterResource(iconRes),
-                contentDescription = label,
+                contentDescription = null,
                 tint = fg,
                 modifier = Modifier.size(20.dp),
             )
@@ -647,7 +648,7 @@ private fun GenerateScreen(
                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .clickable { vm.applyPreset(preset) },
+                        .clickable(enabled = !vm.generating) { vm.applyPreset(preset) },
                 ) {
                     Text(
                         text = preset.label,
@@ -808,7 +809,10 @@ private fun GenerateScreen(
             LabeledInput(
                 label = "Country code (C) *",
                 value = vm.country,
-                onChange = { vm.country = it.uppercase(Locale.US); vm.clearFieldError("country") },
+                onChange = {
+                    vm.country = it.filter { c -> c in 'A'..'Z' || c in 'a'..'z' }.take(2).uppercase(Locale.US)
+                    vm.clearFieldError("country")
+                },
                 placeholder = "IN",
                 helper = "2-letter ISO code, e.g. IN or US",
                 error = vm.errors["country"],
@@ -871,7 +875,11 @@ private fun GenerateScreen(
                     LabeledInput(
                         label = "Validity in days",
                         value = vm.validity,
-                        onChange = { vm.validity = it; vm.selectedPreset = null; vm.clearFieldError("validityDays") },
+                        onChange = {
+                            vm.validity = it.filter { c -> c.isDigit() }.take(5)
+                            vm.selectedPreset = null
+                            vm.clearFieldError("validityDays")
+                        },
                         placeholder = "10000",
                         helper = "Blank = 10,000 days (~27 years)",
                         error = vm.errors["validityDays"],
@@ -919,7 +927,7 @@ private fun GenerateScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(10.dp))
-                                .clickable { vm.keySize = size; vm.selectedPreset = null },
+                                .clickable(enabled = !vm.generating) { vm.keySize = size; vm.selectedPreset = null },
                         ) {
                             Box(
                                 modifier = Modifier.padding(vertical = 10.dp),
@@ -971,7 +979,7 @@ private fun GenerateScreen(
                     color = MaterialTheme.colorScheme.onPrimary,
                 )
                 Spacer(Modifier.width(10.dp))
-                Text("Generating RSA-${vm.keySize}…", style = MaterialTheme.typography.titleSmall)
+                Text("Generating RSA-${vm.generatingKeySize}…", style = MaterialTheme.typography.titleSmall)
             } else {
                 Icon(
                     painter = painterResource(R.drawable.ic_key),
@@ -986,7 +994,11 @@ private fun GenerateScreen(
         if (vm.generating) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             Text(
-                text = "RSA-4096 can take 30 seconds or more on some phones. Keep this screen open.",
+                text = if (vm.generatingKeySize == 4096) {
+                    "RSA-4096 can take 30 seconds or more on some phones. Keep this screen open."
+                } else {
+                    "Generating RSA-${vm.generatingKeySize} key pair on-device. Keep this screen open."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1518,7 +1530,7 @@ private fun QuickExportTile(
         ) {
             Icon(
                 painter = painterResource(iconRes),
-                contentDescription = label,
+                contentDescription = null,
                 tint = if (highlighted) semantics.successAccent else MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp),
             )
@@ -1631,6 +1643,10 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
                 }
             }
 
+            val isPasswordError = vm.inspectError?.let {
+                it.contains("MAC", ignoreCase = true) || it.contains("password", ignoreCase = true)
+            } == true
+
             // Password + Unlock inline row
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1642,7 +1658,7 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
                         value = vm.inspectPassword,
                         onChange = { vm.inspectPassword = it; vm.inspectError = null },
                         placeholder = "Keystore password",
-                        error = if (vm.inspectError != null) "" else null,
+                        error = if (isPasswordError) "" else null,
                         imeAction = ImeAction.Done,
                         onDone = {
                             focusManager.clearFocus()
@@ -1784,6 +1800,7 @@ private fun EntryCard(
                 text = when {
                     expired -> "EXPIRED"
                     notYetValid -> "Not yet valid"
+                    daysLeft == 0L -> "Valid · <1d"
                     else -> "Valid · ${daysFormatted}d"
                 },
                 container = if (invalidDate) MaterialTheme.colorScheme.errorContainer else semantics.successContainer,
@@ -1942,6 +1959,7 @@ private fun AboutScreen(showMessage: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var urlCopied by remember { mutableStateOf(false) }
+    var copyResetJob by remember { mutableStateOf<Job?>(null) }
     val repoUrl = "https://github.com/accountofunknown/Keystore-Tool"
 
     val versionText = remember(ctx) {
@@ -2065,7 +2083,8 @@ private fun AboutScreen(showMessage: (String) -> Unit) {
                 onClick = {
                     copyToClipboard(ctx, "Repository URL", repoUrl, sensitive = false, showMessage = {})
                     urlCopied = true
-                    scope.launch {
+                    copyResetJob?.cancel()
+                    copyResetJob = scope.launch {
                         delay(2000)
                         urlCopied = false
                     }
@@ -2424,6 +2443,9 @@ private data class PasswordStrength(val segments: Int, val label: String)
 
 private fun evaluatePasswordStrength(password: String): PasswordStrength {
     if (password.isEmpty()) return PasswordStrength(3, "Strong · 128-bit auto-generated")
+    if (password.any { it.code < 0x20 || it.code > 0x7E }) {
+        return PasswordStrength(1, "Use printable ASCII characters only")
+    }
     if (password.length < 8) return PasswordStrength(1, "Too short (minimum 8 printable ASCII)")
     var classes = 0
     if (password.any { it.isLowerCase() }) classes++

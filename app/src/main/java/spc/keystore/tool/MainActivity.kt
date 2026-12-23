@@ -35,6 +35,9 @@ class MainActivity : ComponentActivity() {
                     SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                window.decorView.setBackgroundColor(
+                    if (darkTheme) 0xFF101413.toInt() else 0xFFF7FAF7.toInt(),
+                )
             }
             KeystoreToolTheme(darkTheme = darkTheme) {
                 App(vm = vm, darkTheme = darkTheme)

@@ -42,6 +42,7 @@ class MainViewModel : ViewModel() {
     }
 
     fun applyPreset(preset: KeyPreset) {
+        if (generating) return
         selectedPreset = preset
         errors = emptyMap()
         generateError = null
@@ -86,6 +87,7 @@ class MainViewModel : ViewModel() {
 
     var errors by mutableStateOf<Map<String, String>>(emptyMap())
     var generating by mutableStateOf(false)
+    var generatingKeySize by mutableIntStateOf(4096)
     var generateError by mutableStateOf<String?>(null)
     var result by mutableStateOf<KeystoreEngine.Result?>(null)
     var resultKeySize by mutableIntStateOf(4096)
@@ -139,8 +141,9 @@ class MainViewModel : ViewModel() {
             return
         }
         errors = emptyMap()
-        generating = true
         val chosenKeySize = r.keySize
+        generatingKeySize = chosenKeySize
+        generating = true
         val chosenValidityDays = r.validityDays
         viewModelScope.launch {
             try {
@@ -230,7 +233,7 @@ class MainViewModel : ViewModel() {
             } catch (e: IOException) {
                 inspectEntries = emptyList()
                 inspectBase64 = null
-                inspectError = "MAC verification failed. Check your password and try again."
+                inspectError = "Incorrect password or invalid PKCS12 (.p12 / .pfx) file. Check your password and try again."
             } catch (e: Exception) {
                 inspectEntries = emptyList()
                 inspectBase64 = null

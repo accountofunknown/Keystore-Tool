@@ -8,8 +8,19 @@
   <a href="https://github.com/accountofunknown/Keystore-Tool/actions/workflows/Keystore-Tool.yml"><img src="https://github.com/accountofunknown/Keystore-Tool/actions/workflows/Keystore-Tool.yml/badge.svg" alt="Keystore Tool CI" /></a>
   <a href="https://github.com/accountofunknown/Keystore-Tool/actions/workflows/engine-ci.yml"><img src="https://github.com/accountofunknown/Keystore-Tool/actions/workflows/engine-ci.yml/badge.svg" alt="Engine CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/accountofunknown/Keystore-Tool?style=flat-square&color=blue" alt="License: GPL v3" /></a>
+  <a href="https://github.com/accountofunknown/Keystore-Tool/releases"><img src="https://img.shields.io/github/v/release/accountofunknown/Keystore-Tool?include_prereleases&style=flat-square&color=006A60" alt="Latest Release" /></a>
+  <a href="https://github.com/accountofunknown/Keystore-Tool/releases"><img src="https://img.shields.io/github/downloads/accountofunknown/Keystore-Tool/total?style=flat-square&color=4FD8C9" alt="Downloads" /></a>
   <a href="https://github.com/accountofunknown/Keystore-Tool/commits/main"><img src="https://img.shields.io/github/last-commit/accountofunknown/Keystore-Tool?style=flat-square" alt="Last Commit" /></a>
+  <a href="https://github.com/accountofunknown/Keystore-Tool"><img src="https://img.shields.io/github/repo-size/accountofunknown/Keystore-Tool?style=flat-square" alt="Repo Size" /></a>
   <a href="https://github.com/accountofunknown/Keystore-Tool/stargazers"><img src="https://img.shields.io/github/stars/accountofunknown/Keystore-Tool?style=flat-square" alt="GitHub Stars" /></a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Android-7.0%2B%20(API%2024)-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 7.0+" />
+  <img src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin 2.2" />
+  <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
+  <img src="https://img.shields.io/badge/Bouncy%20Castle-1.87-0F1415?style=flat-square" alt="Bouncy Castle 1.87" />
+  <img src="https://img.shields.io/badge/Permissions-None%20(100%25%20Offline)-006A60?style=flat-square" alt="Zero Permissions" />
 </p>
 
 **Keystore Tool** (`spc.keystore.tool`) is a 100% offline Android app for generating and inspecting PKCS12 (`.p12`) app signing keystores—with zero network or storage permissions.
