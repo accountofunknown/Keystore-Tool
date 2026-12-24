@@ -56,17 +56,20 @@ jobs:
           disable-animations: true
           script: |
             chmod +x ./gradlew
-            ./gradlew --no-daemon -PallowDebugScreenshots=true connectedDebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.class=spc.keystore.tool.ScreenshotTest
+            ./gradlew --no-daemon -PallowDebugScreenshots=true connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=spc.keystore.tool.ScreenshotTest
             mkdir -p fastlane/metadata/android/en-US/images/phoneScreenshots
             adb pull /sdcard/Android/data/spc.keystore.tool/files/screenshots/. fastlane/metadata/android/en-US/images/phoneScreenshots/
-            for i in 1 2 3 4 5; do
-              test -s "fastlane/metadata/android/en-US/images/phoneScreenshots/${i}.png" || {
-                echo "::error::Missing or empty screenshot ${i}.png"
-                exit 1
-              }
-            done
-            ls -la fastlane/metadata/android/en-US/images/phoneScreenshots/
+
+      - name: Verify captured screenshots
+        run: |
+          set -euo pipefail
+          for i in 1 2 3 4 5; do
+            test -s "fastlane/metadata/android/en-US/images/phoneScreenshots/${i}.png" || {
+              echo "::error::Missing or empty screenshot ${i}.png"
+              exit 1
+            }
+          done
+          ls -la fastlane/metadata/android/en-US/images/phoneScreenshots/
 
       - name: Upload screenshots artifact
         uses: actions/upload-artifact@v7
