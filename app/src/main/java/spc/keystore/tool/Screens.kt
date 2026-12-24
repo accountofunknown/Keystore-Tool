@@ -1668,7 +1668,7 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
                     PasswordInput(
                         value = vm.inspectPassword,
                         onChange = { vm.inspectPassword = it; vm.inspectError = null },
-                        placeholder = "Keystore password",
+                        placeholder = "Password",
                         error = if (isPasswordError) "" else null,
                         enabled = !vm.inspecting,
                         imeAction = ImeAction.Done,
@@ -1975,7 +1975,12 @@ private fun AboutScreen(showMessage: (String) -> Unit) {
     var copyResetJob by remember { mutableStateOf<Job?>(null) }
     val repoUrl = "https://github.com/accountofunknown/Keystore-Tool"
 
-    val versionText = "v${BuildConfig.VERSION_NAME} · ${BuildConfig.APPLICATION_ID}"
+    val displayVersion = if (BuildConfig.ALLOW_SCREENSHOTS) {
+        BuildConfig.VERSION_NAME.substringBefore("-debug")
+    } else {
+        BuildConfig.VERSION_NAME
+    }
+    val versionText = "v$displayVersion · ${BuildConfig.APPLICATION_ID}"
 
     Column(
         modifier = Modifier
@@ -2359,6 +2364,8 @@ private fun LabeledInput(
                 Text(
                     text = placeholder,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             },
             singleLine = true,
@@ -2405,6 +2412,8 @@ private fun PasswordInput(
             Text(
                 text = placeholder,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         },
         singleLine = true,

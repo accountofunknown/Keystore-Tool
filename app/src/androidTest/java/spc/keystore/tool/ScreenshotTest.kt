@@ -105,6 +105,7 @@ class ScreenshotTest {
             rule.onNodeWithContentDescription("Back").performClick()
             rule.runOnUiThread {
                 vm.themeMode = ThemeMode.DARK
+                vm.result = null // keep 5.png clean like 1.png without wiping demoResult
                 vm.showResultScreen = false
                 vm.screen = Screen.GENERATE
                 vm.applyPreset(KeyPreset.PLAY_STORE)
