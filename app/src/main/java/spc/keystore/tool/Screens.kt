@@ -7,7 +7,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.PersistableBundle
@@ -1207,7 +1206,10 @@ private fun KeyReadyScreen(
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { vm.includePasswordInZip = !vm.includePasswordInZip },
             ) {
                 Row(
                     modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
@@ -1762,6 +1764,7 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
                     vm.clearInspect()
                     showMessage("Inspected file cleared from memory")
                 },
+                enabled = !vm.inspecting,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             ) {
@@ -1972,17 +1975,7 @@ private fun AboutScreen(showMessage: (String) -> Unit) {
     var copyResetJob by remember { mutableStateOf<Job?>(null) }
     val repoUrl = "https://github.com/accountofunknown/Keystore-Tool"
 
-    val versionText = remember(ctx) {
-        runCatching {
-            val pi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.PackageInfoFlags.of(0))
-            } else {
-                @Suppress("DEPRECATION")
-                ctx.packageManager.getPackageInfo(ctx.packageName, 0)
-            }
-            "v${pi.versionName ?: "0.0.150"} · spc.keystore.tool"
-        }.getOrDefault("v0.0.150 · spc.keystore.tool")
-    }
+    val versionText = "v${BuildConfig.VERSION_NAME} · ${BuildConfig.APPLICATION_ID}"
 
     Column(
         modifier = Modifier
@@ -2375,6 +2368,7 @@ private fun LabeledInput(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = LocalKeystoreToolColors.current.inputSurface,
                 unfocusedContainerColor = LocalKeystoreToolColors.current.inputSurface,
+                disabledContainerColor = LocalKeystoreToolColors.current.inputSurface,
                 errorContainerColor = LocalKeystoreToolColors.current.inputSurface,
                 unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
             ),
@@ -2420,6 +2414,7 @@ private fun PasswordInput(
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = LocalKeystoreToolColors.current.inputSurface,
             unfocusedContainerColor = LocalKeystoreToolColors.current.inputSurface,
+            disabledContainerColor = LocalKeystoreToolColors.current.inputSurface,
             errorContainerColor = LocalKeystoreToolColors.current.inputSurface,
             unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
         ),
@@ -2438,7 +2433,7 @@ private fun PasswordInput(
             )
         },
         trailingIcon = {
-            IconButton(onClick = { show = !show }) {
+            IconButton(onClick = { show = !show }, enabled = enabled) {
                 Icon(
                     painter = painterResource(if (show) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
                     contentDescription = if (show) "Hide password" else "Show password",
@@ -2523,7 +2518,7 @@ private fun copyToClipboard(
     sensitive: Boolean,
     showMessage: (String) -> Unit,
 ) {
-    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
     val clip = ClipData.newPlainText(label, text)
     if (sensitive) {
         clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
@@ -2534,10 +2529,11 @@ private fun copyToClipboard(
     }
 }
 
-private fun displayName(ctx: Context, uri: Uri): String? =
+private fun displayName(ctx: Context, uri: Uri): String? = runCatching {
     ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
         if (c.moveToFirst()) c.getString(0) else null
     }
+}.getOrNull()
 
 /** Keystores are a few KB; refuse anything big so picking the wrong file cannot exhaust memory. */
 private fun readLimited(input: InputStream, max: Int): ByteArray {

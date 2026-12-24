@@ -22,9 +22,7 @@ import spc.keystore.tool.engine.KeystoreEngine
 
 /**
  * Automated screenshot capture for F-Droid (fastlane/metadata/android/en-US/images/phoneScreenshots/)
- * and README.md. Run via:
- *   ./gradlew -PallowDebugScreenshots=true connectedDebugAndroidTest \
- *     -Pandroid.testInstrumentationRunnerArguments.class=spc.keystore.tool.ScreenshotTest
+ * and README.md. Captures all 4 screens in Light Mode (1.png–4.png) and Dark Mode (5.png–8.png).
  */
 @RunWith(AndroidJUnit4::class)
 class ScreenshotTest {
@@ -60,6 +58,8 @@ class ScreenshotTest {
             .orEmpty()
 
         try {
+            // --- Light Mode (1.png – 4.png) ---
+
             // 1. Generate Screen (Light Mode)
             rule.runOnUiThread {
                 vm.themeMode = ThemeMode.LIGHT
@@ -99,18 +99,42 @@ class ScreenshotTest {
             rule.onNodeWithContentDescription("About and Security").performClick()
             settleAndSnap(outDir, "4.png")
 
+            // --- Dark Mode (5.png – 8.png) ---
+
             // 5. Generate Screen (Dark Mode)
             rule.onNodeWithContentDescription("Back").performClick()
             rule.runOnUiThread {
-                vm.clearResult()
-                vm.screen = Screen.GENERATE
                 vm.themeMode = ThemeMode.DARK
+                vm.showResultScreen = false
+                vm.screen = Screen.GENERATE
                 vm.applyPreset(KeyPreset.PLAY_STORE)
                 vm.commonName = "Keystore Tool"
                 vm.organization = "SPC Studio"
                 vm.country = "IN"
             }
             settleAndSnap(outDir, "5.png")
+
+            // 6. Key Ready Screen (Dark Mode)
+            rule.runOnUiThread {
+                vm.result = demoResult
+                vm.resultKeySize = 2048
+                vm.resultValidityDays = 10000
+                vm.resultSubjectDn = demoDn
+                vm.showResultScreen = true
+            }
+            settleAndSnap(outDir, "6.png")
+
+            // 7. Inspect Screen — Unlocked Demo Keystore (Dark Mode)
+            rule.runOnUiThread {
+                vm.showResultScreen = false
+                vm.screen = Screen.INSPECT
+            }
+            assertTrue("Expected unlocked inspect entries for Dark Mode shot", vm.inspectEntries.isNotEmpty())
+            settleAndSnap(outDir, "7.png")
+
+            // 8. About & Security Screen (Dark Mode)
+            rule.onNodeWithContentDescription("About and Security").performClick()
+            settleAndSnap(outDir, "8.png")
         } finally {
             demoPw.fill('\u0000')
             demoP12.fill(0)

@@ -10,9 +10,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/accountofunknown/Keystore-Tool?style=flat-square&color=blue" alt="License: GPL v3" /></a>
   <a href="https://github.com/accountofunknown/Keystore-Tool/releases"><img src="https://img.shields.io/github/v/release/accountofunknown/Keystore-Tool?include_prereleases&style=flat-square&color=006A60" alt="Latest Release" /></a>
   <a href="https://github.com/accountofunknown/Keystore-Tool/releases"><img src="https://img.shields.io/github/downloads/accountofunknown/Keystore-Tool/total?style=flat-square&color=4FD8C9" alt="Downloads" /></a>
-  <a href="https://github.com/accountofunknown/Keystore-Tool/commits/main"><img src="https://img.shields.io/github/last-commit/accountofunknown/Keystore-Tool?style=flat-square" alt="Last Commit" /></a>
-  <a href="https://github.com/accountofunknown/Keystore-Tool"><img src="https://img.shields.io/github/repo-size/accountofunknown/Keystore-Tool?style=flat-square" alt="Repo Size" /></a>
-  <a href="https://github.com/accountofunknown/Keystore-Tool/stargazers"><img src="https://img.shields.io/github/stars/accountofunknown/Keystore-Tool?style=flat-square" alt="GitHub Stars" /></a>
+  <a href="https://github.com/accountofunknown/Keystore-Tool/commits/main"><img src="https://img.shields.io/github/last-commit/accountofunknown/Keystore-Tool?style=flat-square&color=006A60" alt="Last Commit" /></a>
+  <a href="https://github.com/accountofunknown/Keystore-Tool"><img src="https://img.shields.io/github/repo-size/accountofunknown/Keystore-Tool?style=flat-square&color=006A60" alt="Repo Size" /></a>
+  <a href="https://github.com/accountofunknown/Keystore-Tool/stargazers"><img src="https://img.shields.io/github/stars/accountofunknown/Keystore-Tool?style=flat-square&color=006A60" alt="GitHub Stars" /></a>
 </p>
 
 <p align="center">
@@ -27,12 +27,22 @@
 
 ## Screenshots
 
+### Light Mode
+
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Generate Keystore (Light)" width="175" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Key Ready & Export Bundle" width="175" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Inspect Keystore" width="175" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="About & Security" width="175" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="Generate Keystore (Dark)" width="175" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Generate Keystore (Light)" width="185" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Key Ready & Export Bundle (Light)" width="185" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Inspect Keystore (Light)" width="185" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="About & Security (Light)" width="185" />
+</p>
+
+### Dark Mode
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="Generate Keystore (Dark)" width="185" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="Key Ready & Export Bundle (Dark)" width="185" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" alt="Inspect Keystore (Dark)" width="185" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" alt="About & Security (Dark)" width="185" />
 </p>
 
 ## Features
@@ -83,7 +93,7 @@ Every export—including files inside the ZIP bundle—uses your sanitized key a
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-Output APKs are written to `app/build/outputs/apk/<buildType>/KeystoreTool-v<version>-build<run>-<buildType>.apk`.
+Output APKs are written to `app/build/outputs/apk/<buildType>/KeystoreTool-v<version>-build<versionCode>-<buildType>.apk`.
 
 ## License
 

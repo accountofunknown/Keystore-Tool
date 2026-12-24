@@ -31,11 +31,11 @@ class MainViewModel : ViewModel() {
     var themeMode by mutableStateOf(ThemeMode.SYSTEM)
     var screen by mutableStateOf(Screen.GENERATE)
     var selectedPreset by mutableStateOf<KeyPreset?>(null)
+    var showResultScreen by mutableStateOf(false)
 
     fun clearFieldError(field: String) {
         if (errors.containsKey(field)) errors = errors - field
     }
-    var showResultScreen by mutableStateOf(false)
 
     fun toggleTheme(currentlyDark: Boolean) {
         themeMode = if (currentlyDark) ThemeMode.LIGHT else ThemeMode.DARK
@@ -175,6 +175,7 @@ class MainViewModel : ViewModel() {
     }
 
     fun clearResult() {
+        if (generating) return
         result?.wipe()
         result = null
         resultSubjectDn = ""
@@ -187,6 +188,7 @@ class MainViewModel : ViewModel() {
     }
 
     fun loadKeystoreFile(name: String?, bytes: ByteArray) {
+        if (inspecting) return
         inspectBytes?.fill(0)
         inspectFileName = name ?: "keystore"
         inspectFileSize = bytes.size.toLong()
@@ -197,6 +199,7 @@ class MainViewModel : ViewModel() {
     }
 
     fun clearInspect() {
+        if (inspecting) return
         inspectBytes?.fill(0)
         inspectBytes = null
         inspectFileName = null
