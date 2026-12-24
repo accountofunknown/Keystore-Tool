@@ -25,6 +25,16 @@
 
 **Keystore Tool** (`spc.keystore.tool`) is a 100% offline Android app for generating and inspecting PKCS12 (`.p12`) app signing keystores—with zero network or storage permissions.
 
+## Screenshots
+
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Generate Keystore (Light)" width="175" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Key Ready & Export Bundle" width="175" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Inspect Keystore" width="175" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="About & Security" width="175" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="Generate Keystore (Dark)" width="175" />
+</p>
+
 ## Features
 
 ### Generate Keystores

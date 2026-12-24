@@ -1,0 +1,137 @@
+// SPDX-FileCopyrightText: 2026 Shashank Poojari
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package spc.keystore.tool
+
+import android.graphics.Bitmap
+import android.os.SystemClock
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.io.FileOutputStream
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import spc.keystore.tool.engine.KeystoreEngine
+
+/**
+ * Automated screenshot capture for F-Droid (fastlane/metadata/android/en-US/images/phoneScreenshots/)
+ * and README.md. Run via:
+ *   ./gradlew -PallowDebugScreenshots=true connectedDebugAndroidTest \
+ *     -Pandroid.testInstrumentationRunnerArguments.class=spc.keystore.tool.ScreenshotTest
+ */
+@RunWith(AndroidJUnit4::class)
+class ScreenshotTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun captureAllAppScreenshots() {
+        val vm = ViewModelProvider(rule.activity)[MainViewModel::class.java]
+        val outDir = File(rule.activity.getExternalFilesDir(null), "screenshots").apply {
+            if (exists()) deleteRecursively()
+            mkdirs()
+        }
+
+        // Generate a realistic demo RSA-2048 keystore off the main thread for Key Ready & Inspect shots.
+        val req = KeystoreEngine.Request().apply {
+            alias = "upload-release"
+            commonName = "Keystore Tool"
+            organization = "SPC Studio"
+            country = "IN"
+            validityDays = 10000
+            keySize = 2048
+        }
+        val demoResult = KeystoreEngine.generate(req)
+        val demoPw = demoResult.passwordCopy()
+        val demoP12 = demoResult.p12.copyOf()
+        val demoDn = demoResult.certificateInfo
+            .lineSequence()
+            .firstOrNull { it.startsWith("Owner: ") }
+            ?.removePrefix("Owner: ")
+            ?.trim()
+            .orEmpty()
+
+        try {
+            // 1. Generate Screen (Light Mode)
+            rule.runOnUiThread {
+                vm.themeMode = ThemeMode.LIGHT
+                vm.screen = Screen.GENERATE
+                vm.showResultScreen = false
+                vm.applyPreset(KeyPreset.PLAY_STORE)
+                vm.commonName = "Keystore Tool"
+                vm.organization = "SPC Studio"
+                vm.country = "IN"
+            }
+            settleAndSnap(outDir, "1.png")
+
+            // 2. Key Ready Screen (Light Mode)
+            rule.runOnUiThread {
+                vm.result = demoResult
+                vm.resultKeySize = 2048
+                vm.resultValidityDays = 10000
+                vm.resultSubjectDn = demoDn
+                vm.showResultScreen = true
+            }
+            settleAndSnap(outDir, "2.png")
+
+            // 3. Inspect Screen — Unlocked Demo Keystore (Light Mode)
+            rule.runOnUiThread {
+                vm.showResultScreen = false
+                vm.screen = Screen.INSPECT
+                vm.loadKeystoreFile("upload-release.p12", demoP12)
+                vm.inspectPassword = String(demoPw)
+                vm.inspect()
+            }
+            rule.waitUntil(timeoutMillis = 15_000) {
+                !vm.inspecting && vm.inspectEntries.isNotEmpty()
+            }
+            settleAndSnap(outDir, "3.png")
+
+            // 4. About & Security Screen (Light Mode)
+            rule.onNodeWithContentDescription("About and Security").performClick()
+            settleAndSnap(outDir, "4.png")
+
+            // 5. Generate Screen (Dark Mode)
+            rule.onNodeWithContentDescription("Back").performClick()
+            rule.runOnUiThread {
+                vm.clearResult()
+                vm.screen = Screen.GENERATE
+                vm.themeMode = ThemeMode.DARK
+                vm.applyPreset(KeyPreset.PLAY_STORE)
+                vm.commonName = "Keystore Tool"
+                vm.organization = "SPC Studio"
+                vm.country = "IN"
+            }
+            settleAndSnap(outDir, "5.png")
+        } finally {
+            demoPw.fill('\u0000')
+            demoP12.fill(0)
+            rule.runOnUiThread {
+                vm.clearResult()
+                vm.clearInspect()
+            }
+            demoResult.wipe()
+        }
+    }
+
+    private fun settleAndSnap(outDir: File, fileName: String) {
+        rule.waitForIdle()
+        SystemClock.sleep(600)
+        rule.waitForIdle()
+        val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        assertNotNull("takeScreenshot() returned null for $fileName", bitmap)
+        val outFile = File(outDir, fileName)
+        FileOutputStream(outFile).use { fos ->
+            assertTrue(bitmap!!.compress(Bitmap.CompressFormat.PNG, 100, fos))
+        }
+        bitmap!!.recycle()
+    }
+}

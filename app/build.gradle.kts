@@ -22,6 +22,8 @@ val appVersionCode: Int = (
     project.findProperty("versionCode")?.toString()?.toIntOrNull()
         ?: defaultVersionCode
 ).coerceAtLeast(1)
+val allowDebugScreenshots: Boolean =
+    project.findProperty("allowDebugScreenshots")?.toString()?.toBoolean() == true
 
 android {
     namespace = "spc.keystore.tool"
@@ -33,6 +35,7 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // CI passes a real keystore through env vars (see .github/workflows/Keystore-Tool.yml).
@@ -53,8 +56,10 @@ android {
     buildTypes {
         debug {
             versionNameSuffix = "-debug.$appVersionCode"
+            buildConfigField("boolean", "ALLOW_SCREENSHOTS", allowDebugScreenshots.toString())
         }
         release {
+            buildConfigField("boolean", "ALLOW_SCREENSHOTS", "false")
             isMinifyEnabled = !project.hasProperty("noMinify")
             isShrinkResources = isMinifyEnabled
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -78,7 +83,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     // One source of truth: the engine is compiled into the app AND tested by its own scripts under /engine.
     sourceSets {
@@ -124,4 +132,9 @@ dependencies {
 
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
+
+    androidTestImplementation(platform("androidx.compose:compose-bom:2025.12.00"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
 }
