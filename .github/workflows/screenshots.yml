@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       commit_to_repo:
-        description: 'Commit captured screenshots to fastlane/metadata/android/en-US/images/phoneScreenshots/'
+        description: 'Commit captured Light & Dark mode screenshots to fastlane/metadata/android/en-US/images/phoneScreenshots/'
         type: boolean
         default: true
 
@@ -46,7 +46,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Capture screenshots on Android Emulator
+      - name: Capture Light & Dark mode screenshots on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -61,12 +61,18 @@ jobs:
             mkdir -p fastlane/metadata/android/en-US/images/phoneScreenshots
             adb pull /sdcard/Android/data/spc.keystore.tool/files/screenshots/. fastlane/metadata/android/en-US/images/phoneScreenshots/
 
-      - name: Verify captured screenshots
+      - name: Verify captured Light (1-4) & Dark (5-8) screenshots
         run: |
           set -euo pipefail
-          for i in 1 2 3 4 5; do
+          for i in 1 2 3 4; do
             test -s "fastlane/metadata/android/en-US/images/phoneScreenshots/${i}.png" || {
-              echo "::error::Missing or empty screenshot ${i}.png"
+              echo "::error::Missing or empty Light Mode screenshot ${i}.png"
+              exit 1
+            }
+          done
+          for i in 5 6 7 8; do
+            test -s "fastlane/metadata/android/en-US/images/phoneScreenshots/${i}.png" || {
+              echo "::error::Missing or empty Dark Mode screenshot ${i}.png"
               exit 1
             }
           done
@@ -79,7 +85,7 @@ jobs:
           path: fastlane/metadata/android/en-US/images/phoneScreenshots/*.png
           retention-days: 14
 
-      - name: Commit screenshots to repository
+      - name: Commit Light & Dark mode screenshots to repository
         if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.commit_to_repo != 'false' }}
         run: |
           set -euo pipefail
@@ -89,7 +95,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No screenshot changes to commit."
           else
-            git commit -m "Update app screenshots for README and F-Droid"
+            git commit -m "Update Light and Dark mode app screenshots for README and F-Droid"
             git pull --rebase origin main
             git push origin HEAD:main
           fi
