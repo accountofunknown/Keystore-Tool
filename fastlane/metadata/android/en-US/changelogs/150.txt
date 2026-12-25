@@ -1,6 +1,0 @@
-- Complete Material 3 UI redesign with Light & Dark mode toggle
-- New circular transparent vector app icon and in-app brand logo
-- Quick-fill presets, live password strength bar, and dedicated Key Ready export screen
-- Tabbed CI/CD & Fingerprints card (Base64, Gradle CI, SHA-256 & SHA-1 copy)
-- Dedicated About & Security screen
-- Improved soft-keyboard handling, input validation, and accessibility
