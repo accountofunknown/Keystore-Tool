@@ -1,0 +1,1 @@
+100% offline PKCS12 (.p12) Android signing keystore generator & inspector

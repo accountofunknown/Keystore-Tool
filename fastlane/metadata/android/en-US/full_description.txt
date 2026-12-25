@@ -1,0 +1,19 @@
+Keystore Tool is a 100% offline Android app for generating and inspecting standards-compliant PKCS12 (.p12) app signing keystores—with zero network or storage permissions.
+
+Generate Keystores:
+- Creates modern PKCS12 (.p12) signing keystores backed by Bouncy Castle using PBES2 + AES-256-CBC + PBKDF2-HMAC-SHA256 (100,000 iterations) and HmacSHA256 MAC.
+- Supports RSA 2048, 3072, and 4096-bit keys with SHA384withRSA self-signed X.509 v3 certificates.
+- Quick-fill presets (Play Store Release, Internal QA, Custom Blank) and live alias-matched filename previews.
+- Auto-generates strong 128-bit random passwords or validates custom printable-ASCII passwords with a live strength bar.
+- Exports alias-matched .p12 keystores, ZIP bundles (password excluded by default), standalone password files, public upload certificates (.pem), Base64 CI secrets, and Gradle signing snippets.
+
+Inspect Keystores:
+- Opens any .p12 or .pfx keystore via Android's Storage Access Framework (SAF) without storage permissions.
+- Displays alias details, Subject/Issuer DN, validity status, SHA-256 / SHA-1 fingerprints, and outer PKCS12 MAC strength (SHA-256/384/512 vs. legacy SHA-1).
+- Never displays private keys.
+
+Security & Privacy:
+- Zero declared permissions (no INTERNET, no storage)—enforced by CI via aapt2 on every build.
+- FLAG_SECURE blocks screenshots, screen recordings, and recents thumbnails.
+- Cloud backup and device transfer disabled (allowBackup="false").
+- Generated keys remain in memory until explicitly saved, with a one-tap wipe action.
