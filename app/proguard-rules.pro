@@ -1,22 +1,10 @@
-# Keep kotlinx.serialization generated serializers
--keepattributes *Annotation*, InnerClasses
--dontnote kotlinx.serialization.AnnotationsKt
-
--keepclassmembers class kotlinx.serialization.json.** {
-    *** Companion;
-}
--keepclasseswithmembers class kotlinx.serialization.json.** {
-    kotlinx.serialization.KSerializer serializer(...);
-}
--keep,includedescriptorclasses class com.cardscan.app.**$$serializer { *; }
--keepclassmembers class com.cardscan.app.** {
-    *** Companion;
-}
--keepclasseswithmembers class com.cardscan.app.** {
-    kotlinx.serialization.KSerializer serializer(...);
-}
-
-# Room database
--keep class * extends androidx.room.RoomDatabase
--keep @androidx.room.Entity class *
--dontwarn androidx.room.paging.**
+# Bouncy Castle registers algorithms and ASN.1/PKCS12 handlers reflectively,
+# so R8 must keep these packages intact when minification is enabled.
+-keep class org.bouncycastle.jcajce.provider.** { *; }
+-keep class org.bouncycastle.jce.provider.** { *; }
+-keep class org.bouncycastle.asn1.** { *; }
+-keep class org.bouncycastle.pkcs.** { *; }
+-keep class org.bouncycastle.cert.** { *; }
+-keep class org.bouncycastle.operator.** { *; }
+-dontwarn javax.naming.**
+-dontwarn org.bouncycastle.**
