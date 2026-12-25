@@ -1,0 +1,46 @@
+name: Clean Repository
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type CLEAR to confirm deleting all repo files (keeps .github/workflows)'
+        type: string
+        required: true
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify confirmation
+        run: |
+          if [ "${{ github.event.inputs.confirm }}" != "CLEAR" ]; then
+            echo "::error::Confirmation failed. Re-run this workflow and type CLEAR in the confirm input."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Remove all files except .git and .github
+        run: |
+          set -euo pipefail
+          find . -mindepth 1 -maxdepth 1 ! -name '.git' ! -name '.github' -exec rm -rf -- {} +
+          git status --short
+
+      - name: Commit and push cleanup
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Repository is already clean."
+          else
+            git commit -m "Clear repository files (preserve .github/workflows)"
+            git push origin HEAD
+          fi
