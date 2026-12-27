@@ -67,6 +67,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -1594,6 +1595,11 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
         }
     }
 
+    val scrollState = rememberScrollState()
+    LaunchedEffect(vm.inspectTab) {
+        scrollState.scrollTo(0)
+    }
+
     val onExportPem: (String, String) -> Unit = { suggestedName, pem ->
         pendingPem = pem
         inspectPemLauncher.launch(suggestedName)
@@ -1601,7 +1607,7 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
 
     Column(
         modifier = Modifier
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {

@@ -47,8 +47,6 @@ data class ApkSignSchemes(
     val hasV3: Boolean = false,
     val hasV31: Boolean = false,
 ) {
-    val anyDetected: Boolean get() = hasV1 || hasV2 || hasV3 || hasV31
-
     fun primaryBadgeLabel(): String {
         val parts = buildList {
             if (hasV1 && !hasV2 && !hasV3 && !hasV31) add("v1 (JAR)")
@@ -348,6 +346,7 @@ object ApkSignatureInspector {
                 while (entries.hasMoreElements()) {
                     val name = entries.nextElement().name.uppercase(Locale.US)
                     if (name.startsWith("META-INF/") &&
+                        !name.substring(9).contains('/') &&
                         (name.endsWith(".RSA") || name.endsWith(".DSA") || name.endsWith(".EC"))
                     ) {
                         hasV1 = true
@@ -448,6 +447,7 @@ object ApkSignatureInspector {
                 val e = entries.nextElement()
                 val upper = e.name.uppercase(Locale.US)
                 if (upper.startsWith("META-INF/") &&
+                    !upper.substring(9).contains('/') &&
                     (upper.endsWith(".RSA") || upper.endsWith(".DSA") || upper.endsWith(".EC"))
                 ) {
                     val bytes = zf.getInputStream(e).use { readEntryBounded(it, MAX_SIGNATURE_ENTRY_BYTES) }

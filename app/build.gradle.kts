@@ -10,8 +10,8 @@ plugins {
 val bcVersion = "1.87"
 
 // Static release version defaults (deterministic for F-Droid and local builds; overridable via -P).
-val defaultVersionName = "0.0.150"
-val defaultVersionCode = 150
+val defaultVersionName = "0.0.2"
+val defaultVersionCode = 200
 
 val appVersionName: String = (
     project.findProperty("versionName")?.toString()?.trim()?.removePrefix("v")

@@ -1,0 +1,5 @@
+- New 3-mode Inspect tab: Keystore (.p12/.pfx), APK File (.apk), and Installed App
+- Verify APK Signature Schemes v1 (JAR), v2, v3, and v3.1 with v3/v3.1 key rotation lineage
+- Browse, search, and filter installed apps (User Apps, System, All) to inspect signing certificates on-device
+- Copy SHA-256 / SHA-1 fingerprints, export public .pem certificates, and share signer info
+- Updated About & Security screen with on-device inspection details

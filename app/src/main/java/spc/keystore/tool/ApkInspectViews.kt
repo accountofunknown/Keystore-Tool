@@ -425,11 +425,31 @@ internal fun InstalledAppInspectContent(
             }
             Spacer(Modifier.width(8.dp))
             val countSuffix = if (vm.appFilter == AppFilter.SYSTEM) "system" else "apps"
-            Text(
-                text = "${filteredApps.size} $countSuffix",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = "${filteredApps.size} $countSuffix",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "Refresh",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (vm.loadingInstalledApps) {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(enabled = !vm.loadingInstalledApps) {
+                            vm.refreshInstalledApps(ctx)
+                        }
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                )
+            }
         }
 
         if (vm.loadingInstalledApps) {
