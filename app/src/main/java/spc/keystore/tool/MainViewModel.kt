@@ -3,6 +3,8 @@
 
 package spc.keystore.tool
 
+import android.content.Context
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -10,7 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import spc.keystore.tool.engine.KeystoreEngine
@@ -19,19 +23,92 @@ import spc.keystore.tool.engine.ValidationException
 
 enum class Screen { GENERATE, INSPECT }
 
+enum class InspectTab(val label: String) {
+    KEYSTORE("Keystore"),
+    APK_FILE("APK File"),
+    INSTALLED_APP("Installed App"),
+}
+
+enum class AppFilter(val label: String) {
+    USER("User Apps"),
+    SYSTEM("System"),
+    ALL("All"),
+}
+
 enum class KeyPreset(val label: String) {
     PLAY_STORE("Play Store Release"),
     INTERNAL_QA("Internal QA"),
     CUSTOM_BLANK("Custom Blank"),
 }
 
-/** All screen state lives here so it survives rotation. No Android UI classes: testable on a plain JVM. */
+/** All screen state lives here so it survives rotation. */
 class MainViewModel : ViewModel() {
 
     var themeMode by mutableStateOf(ThemeMode.SYSTEM)
     var screen by mutableStateOf(Screen.GENERATE)
+    var inspectTab by mutableStateOf(InspectTab.KEYSTORE)
     var selectedPreset by mutableStateOf<KeyPreset?>(null)
     var showResultScreen by mutableStateOf(false)
+
+    // ---- Generate form (all blank by default; blank optional fields use the documented defaults)
+    var alias by mutableStateOf("")
+    var password by mutableStateOf("")
+    var commonName by mutableStateOf("")
+    var organization by mutableStateOf("")
+    var country by mutableStateOf("")
+    var orgUnit by mutableStateOf("")
+    var locality by mutableStateOf("")
+    var state by mutableStateOf("")
+    var validity by mutableStateOf("")
+    var keySize by mutableIntStateOf(4096)
+    var includePasswordInZip by mutableStateOf(false)
+
+    var errors by mutableStateOf<Map<String, String>>(emptyMap())
+    var generating by mutableStateOf(false)
+    var generatingKeySize by mutableIntStateOf(4096)
+    var generateError by mutableStateOf<String?>(null)
+    var result by mutableStateOf<KeystoreEngine.Result?>(null)
+    var resultKeySize by mutableIntStateOf(4096)
+    var resultValidityDays by mutableIntStateOf(10000)
+    var resultSubjectDn by mutableStateOf("")
+
+    var savedP12 by mutableStateOf(false)
+    var savedZip by mutableStateOf(false)
+    var savedPassword by mutableStateOf(false)
+    var savedPem by mutableStateOf(false)
+
+    val hasSavedKeystore: Boolean
+        get() = savedP12 || savedZip
+
+    // ---- Inspect: Keystore (.p12 / .pfx)
+    var inspectFileName by mutableStateOf<String?>(null)
+    var inspectFileSize by mutableStateOf<Long?>(null)
+    var inspectPassword by mutableStateOf("")
+    var inspectEntries by mutableStateOf<List<KeystoreInspector.Entry>>(emptyList())
+    var inspectBase64 by mutableStateOf<String?>(null)
+    var inspectError by mutableStateOf<String?>(null)
+    var inspecting by mutableStateOf(false)
+    private var inspectBytes: ByteArray? = null
+
+    // ---- Inspect: APK File (.apk)
+    var apkFileName by mutableStateOf<String?>(null)
+    var apkFileSize by mutableStateOf<Long?>(null)
+    var apkResult by mutableStateOf<ApkInspectionResult?>(null)
+    var apkError by mutableStateOf<String?>(null)
+    var inspectingApk by mutableStateOf(false)
+    private var apkInspectJob: Job? = null
+
+    // ---- Inspect: Installed App
+    var installedApps by mutableStateOf<List<InstalledAppSummary>>(emptyList())
+    var installedAppsLoaded by mutableStateOf(false)
+    var loadingInstalledApps by mutableStateOf(false)
+    var appSearchQuery by mutableStateOf("")
+    var appFilter by mutableStateOf(AppFilter.USER)
+    var selectedPackageName by mutableStateOf<String?>(null)
+    var installedAppResult by mutableStateOf<ApkInspectionResult?>(null)
+    var installedAppError by mutableStateOf<String?>(null)
+    var inspectingInstalledApp by mutableStateOf(false)
+    private var installedAppInspectJob: Job? = null
 
     fun clearFieldError(field: String) {
         if (errors.containsKey(field)) errors = errors - field
@@ -71,46 +148,6 @@ class MainViewModel : ViewModel() {
             }
         }
     }
-
-    // ---- Generate form (all blank by default; blank optional fields use the documented defaults)
-    var alias by mutableStateOf("")
-    var password by mutableStateOf("")
-    var commonName by mutableStateOf("")
-    var organization by mutableStateOf("")
-    var country by mutableStateOf("")
-    var orgUnit by mutableStateOf("")
-    var locality by mutableStateOf("")
-    var state by mutableStateOf("")
-    var validity by mutableStateOf("")
-    var keySize by mutableIntStateOf(4096)
-    var includePasswordInZip by mutableStateOf(false)
-
-    var errors by mutableStateOf<Map<String, String>>(emptyMap())
-    var generating by mutableStateOf(false)
-    var generatingKeySize by mutableIntStateOf(4096)
-    var generateError by mutableStateOf<String?>(null)
-    var result by mutableStateOf<KeystoreEngine.Result?>(null)
-    var resultKeySize by mutableIntStateOf(4096)
-    var resultValidityDays by mutableIntStateOf(10000)
-    var resultSubjectDn by mutableStateOf("")
-
-    var savedP12 by mutableStateOf(false)
-    var savedZip by mutableStateOf(false)
-    var savedPassword by mutableStateOf(false)
-    var savedPem by mutableStateOf(false)
-
-    val hasSavedKeystore: Boolean
-        get() = savedP12 || savedZip
-
-    // ---- Inspect
-    var inspectFileName by mutableStateOf<String?>(null)
-    var inspectFileSize by mutableStateOf<Long?>(null)
-    var inspectPassword by mutableStateOf("")
-    var inspectEntries by mutableStateOf<List<KeystoreInspector.Entry>>(emptyList())
-    var inspectBase64 by mutableStateOf<String?>(null)
-    var inspectError by mutableStateOf<String?>(null)
-    var inspecting by mutableStateOf(false)
-    private var inspectBytes: ByteArray? = null
 
     fun generate() {
         if (generating) return
@@ -187,6 +224,8 @@ class MainViewModel : ViewModel() {
         savedPem = false
     }
 
+    // ---- Keystore Inspect
+
     fun loadKeystoreFile(name: String?, bytes: ByteArray) {
         if (inspecting) return
         inspectBytes?.fill(0)
@@ -248,10 +287,106 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    // ---- APK File Inspect
+
+    fun inspectApkFile(ctx: Context, uri: Uri, name: String?, size: Long?) {
+        apkInspectJob?.cancel()
+        val appCtx = ctx.applicationContext
+        val resolvedName = name ?: "selected.apk"
+        apkFileName = resolvedName
+        apkFileSize = size
+        apkResult = null
+        apkError = null
+        inspectingApk = true
+        apkInspectJob = viewModelScope.launch {
+            try {
+                val res = withContext(Dispatchers.IO) {
+                    ApkSignatureInspector.inspectApkFile(appCtx, uri, resolvedName)
+                }
+                apkResult = res
+                if (apkFileSize == null && res.fileSizeBytes != null) {
+                    apkFileSize = res.fileSizeBytes
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                apkError = e.message
+                    ?: "No valid v1, v2, or v3 signing blocks were found in this archive, or the APK manifest digest is corrupted."
+            } finally {
+                inspectingApk = false
+            }
+        }
+    }
+
+    fun clearApkInspect() {
+        apkInspectJob?.cancel()
+        apkInspectJob = null
+        inspectingApk = false
+        apkFileName = null
+        apkFileSize = null
+        apkResult = null
+        apkError = null
+    }
+
+    // ---- Installed App Inspect
+
+    fun ensureInstalledAppsLoaded(ctx: Context) {
+        if (installedAppsLoaded || loadingInstalledApps) return
+        refreshInstalledApps(ctx)
+    }
+
+    fun refreshInstalledApps(ctx: Context) {
+        if (loadingInstalledApps) return
+        val appCtx = ctx.applicationContext
+        loadingInstalledApps = true
+        installedAppError = null
+        viewModelScope.launch {
+            try {
+                val apps = withContext(Dispatchers.IO) {
+                    ApkSignatureInspector.listInstalledApps(appCtx)
+                }
+                installedApps = apps
+                installedAppsLoaded = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                installedAppError = e.message ?: "Unable to list installed apps"
+            } finally {
+                loadingInstalledApps = false
+            }
+        }
+    }
+
+    fun selectInstalledApp(ctx: Context, packageName: String) {
+        installedAppInspectJob?.cancel()
+        val appCtx = ctx.applicationContext
+        selectedPackageName = packageName
+        installedAppResult = null
+        installedAppError = null
+        inspectingInstalledApp = true
+        installedAppInspectJob = viewModelScope.launch {
+            try {
+                val res = withContext(Dispatchers.IO) {
+                    ApkSignatureInspector.inspectInstalledApp(appCtx, packageName)
+                }
+                installedAppResult = res
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                installedAppError = e.message ?: "Unable to inspect signing certificate for $packageName"
+            } finally {
+                inspectingInstalledApp = false
+            }
+        }
+    }
+
     override fun onCleared() {
+        apkInspectJob?.cancel()
+        installedAppInspectJob?.cancel()
         result?.wipe()
         inspectBytes?.fill(0)
         inspectBytes = null
+        ApkSignatureInspector.clearIconCache()
         super.onCleared()
     }
 }

@@ -1,4 +1,4 @@
-Keystore Tool is a 100% offline Android app for generating and inspecting standards-compliant PKCS12 (.p12) app signing keystores—with zero network or storage permissions.
+Keystore Tool is a 100% offline Android app for generating standards-compliant PKCS12 (.p12) app signing keystores and inspecting keystores, APK files, and installed app signatures—with zero network or storage permissions.
 
 Generate Keystores:
 - Creates modern PKCS12 (.p12) signing keystores backed by Bouncy Castle using PBES2 + AES-256-CBC + PBKDF2-HMAC-SHA256 (100,000 iterations) and HmacSHA256 MAC.
@@ -7,13 +7,14 @@ Generate Keystores:
 - Auto-generates strong 128-bit random passwords or validates custom printable-ASCII passwords with a live strength bar.
 - Exports alias-matched .p12 keystores, ZIP bundles (password excluded by default), standalone password files, public upload certificates (.pem), Base64 CI secrets, and Gradle signing snippets.
 
-Inspect Keystores:
-- Opens any .p12 or .pfx keystore via Android's Storage Access Framework (SAF) without storage permissions.
-- Displays alias details, Subject/Issuer DN, validity status, SHA-256 / SHA-1 fingerprints, and outer PKCS12 MAC strength (SHA-256/384/512 vs. legacy SHA-1).
+Inspect Keystores, APKs & Installed Apps:
+- Keystore (.p12 / .pfx): Opens any keystore via Storage Access Framework (SAF), showing alias details, Subject/Issuer DN, validity status, SHA-256 / SHA-1 fingerprints, and outer PKCS12 MAC strength (SHA-256/384/512 vs. legacy SHA-1).
+- APK File (.apk): Inspects APK Signature Schemes v1 (JAR), v2, v3, and v3.1, package metadata, v3/v3.1 key rotation lineage, X.509 certificates, fingerprints, and PEM export without storage permissions.
+- Installed App: Search and filter (User Apps, System, All) installed Android apps on-device to verify their signing certificates and rotation history.
 - Never displays private keys.
 
 Security & Privacy:
-- Zero declared permissions (no INTERNET, no storage)—enforced by CI via aapt2 on every build.
+- Zero network or storage permissions—CI fails immediately via aapt2 if INTERNET is ever detected. QUERY_ALL_PACKAGES is used strictly locally for Installed App signature inspection.
 - FLAG_SECURE blocks screenshots, screen recordings, and recents thumbnails.
 - Cloud backup and device transfer disabled (allowBackup="false").
 - Generated keys remain in memory until explicitly saved, with a one-tap wipe action.

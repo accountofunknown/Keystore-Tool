@@ -82,6 +82,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -1591,6 +1594,11 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
         }
     }
 
+    val onExportPem: (String, String) -> Unit = { suggestedName, pem ->
+        pendingPem = pem
+        inspectPemLauncher.launch(suggestedName)
+    }
+
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -1599,17 +1607,57 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "Inspect Keystore",
+                text = "Inspect",
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = "Verify certificate expiry, MAC strength, and fingerprints. Private keys are never displayed.",
+                text = "Verify keystore certificates, APK files, and installed app signatures. Private keys are never displayed.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
+        // 3-way Segmented Mode Switcher: Keystore | APK File | Installed App
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier.padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                InspectTab.entries.forEach { tab ->
+                    val active = vm.inspectTab == tab
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (active) LocalKeystoreToolColors.current.activeSegmentSurface else Color.Transparent,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .semantics { selected = active }
+                            .clickable(role = Role.Tab) { vm.inspectTab = tab },
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = tab.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        when (vm.inspectTab) {
+            InspectTab.KEYSTORE -> {
         // File Picker & Unlock Card
         CardShell {
             Surface(
@@ -1775,6 +1823,24 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
                 )
                 Spacer(Modifier.width(6.dp))
                 Text("Clear inspected file from memory", style = MaterialTheme.typography.labelLarge)
+            }
+        }
+            }
+
+            InspectTab.APK_FILE -> {
+                ApkFileInspectContent(
+                    vm = vm,
+                    onExportPem = onExportPem,
+                    showMessage = showMessage,
+                )
+            }
+
+            InspectTab.INSTALLED_APP -> {
+                InstalledAppInspectContent(
+                    vm = vm,
+                    onExportPem = onExportPem,
+                    showMessage = showMessage,
+                )
             }
         }
 
@@ -2194,7 +2260,7 @@ private fun AboutDetailRow(
 // ------------------------------------------------------------------------------------------ Reusable Components
 
 @Composable
-private fun CardShell(content: @Composable () -> Unit) {
+internal fun CardShell(content: @Composable () -> Unit) {
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = LocalKeystoreToolColors.current.cardSurface,
@@ -2211,7 +2277,7 @@ private fun CardShell(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun StatusPill(
+internal fun StatusPill(
     text: String,
     container: Color,
     content: Color,
@@ -2245,7 +2311,7 @@ private fun StatusPill(
 }
 
 @Composable
-private fun ErrorBanner(title: String, message: String) {
+internal fun ErrorBanner(title: String, message: String) {
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.errorContainer,
@@ -2281,7 +2347,7 @@ private fun ErrorBanner(title: String, message: String) {
 }
 
 @Composable
-private fun FingerprintWell(
+internal fun FingerprintWell(
     label: String,
     value: String,
     onCopy: () -> Unit,
@@ -2482,13 +2548,13 @@ private val PLAY_MIN_EXPIRY: Long = GregorianCalendar(TimeZone.getTimeZone("UTC"
     set(2033, Calendar.OCTOBER, 22)
 }.timeInMillis
 
-private fun formatDate(d: Date): String =
+internal fun formatDate(d: Date): String =
     SimpleDateFormat("yyyy-MM-dd HH:mm 'UTC'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(d)
 
-private fun formatShortDate(d: Date): String =
+internal fun formatShortDate(d: Date): String =
     SimpleDateFormat("MMM dd, yyyy", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(d)
 
-private fun formatFileSize(bytes: Long): String = when {
+internal fun formatFileSize(bytes: Long): String = when {
     bytes >= 1_048_576L -> String.format(Locale.US, "%.1f MB", bytes / 1_048_576.0)
     bytes >= 1024L -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
     else -> "$bytes B"
@@ -2520,7 +2586,7 @@ private fun saveToAsync(
 }
 
 /** Marks the clip as sensitive so Android 13+ hides it from the clipboard preview. */
-private fun copyToClipboard(
+internal fun copyToClipboard(
     ctx: Context,
     label: String,
     text: String,
@@ -2543,6 +2609,26 @@ private fun displayName(ctx: Context, uri: Uri): String? = runCatching {
         if (c.moveToFirst()) c.getString(0) else null
     }
 }.getOrNull()
+
+internal fun queryDisplayNameAndSize(ctx: Context, uri: Uri): Pair<String?, Long?> = runCatching {
+    ctx.contentResolver.query(
+        uri,
+        arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+        null,
+        null,
+        null,
+    )?.use { c ->
+        if (c.moveToFirst()) {
+            val nameIdx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            val sizeIdx = c.getColumnIndex(OpenableColumns.SIZE)
+            val name = if (nameIdx >= 0 && !c.isNull(nameIdx)) c.getString(nameIdx) else null
+            val size = if (sizeIdx >= 0 && !c.isNull(sizeIdx)) c.getLong(sizeIdx).takeIf { it >= 0L } else null
+            name to size
+        } else {
+            null to null
+        }
+    } ?: (null to null)
+}.getOrDefault(null to null)
 
 /** Keystores are a few KB; refuse anything big so picking the wrong file cannot exhaust memory. */
 private fun readLimited(input: InputStream, max: Int): ByteArray {
