@@ -653,7 +653,7 @@ private fun ApkMetadataRow(result: ApkInspectionResult) {
             label = "Package",
             value = result.packageName ?: "Unknown",
             monospace = true,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1.45f),
         )
         val verStr = buildString {
             append(result.versionName ?: "—")
@@ -668,13 +668,13 @@ private fun ApkMetadataRow(result: ApkInspectionResult) {
             ApkMetaTile(
                 label = "Lineage",
                 value = "${result.signers.size} Signers",
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(0.75f),
             )
         } else {
             ApkMetaTile(
                 label = "Target SDK",
                 value = result.targetSdk?.let { "API $it" } ?: "—",
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(0.75f),
             )
         }
     }
@@ -915,7 +915,7 @@ private fun ApkMetaTile(
             Text(
                 text = value,
                 fontFamily = if (monospace) FontFamily.Monospace else FontFamily.SansSerif,
-                style = MaterialTheme.typography.titleSmall,
+                style = if (monospace) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

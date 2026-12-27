@@ -12,7 +12,6 @@ import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
-import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import java.io.ByteArrayInputStream
@@ -110,23 +109,35 @@ object ApkSignatureInspector {
     private const val APK_SIG_SCHEME_V31_BLOCK_ID = 0x1b93ad61
     private val HEX = "0123456789ABCDEF".toCharArray()
 
-    // Bounded in-memory LRU cache for lazily decoded app icons (avoids decoding 300+ bitmaps up front).
-    private val iconCache = LruCache<String, ImageBitmap>(80)
+    private const val MAX_ICON_CACHE_ENTRIES = 80
 
-    fun getCachedAppIcon(packageName: String): ImageBitmap? = iconCache.get(packageName)
+    // Bounded in-memory LRU cache for lazily decoded app icons (JVM-safe for unit tests, avoids OOM).
+    private val iconCacheLock = Any()
+    private val iconCache = object : LinkedHashMap<String, ImageBitmap>(MAX_ICON_CACHE_ENTRIES, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?): Boolean =
+            size > MAX_ICON_CACHE_ENTRIES
+    }
+
+    fun getCachedAppIcon(packageName: String): ImageBitmap? = synchronized(iconCacheLock) {
+        iconCache[packageName]
+    }
 
     fun loadAppIcon(ctx: Context, packageName: String, sizePx: Int): ImageBitmap? {
-        iconCache.get(packageName)?.let { return it }
+        getCachedAppIcon(packageName)?.let { return it }
         return runCatching {
             val drawable = ctx.packageManager.getApplicationIcon(packageName)
             val bmp = drawableToImageBitmap(drawable, sizePx.coerceAtLeast(48))
-            iconCache.put(packageName, bmp)
+            synchronized(iconCacheLock) {
+                iconCache[packageName] = bmp
+            }
             bmp
         }.getOrNull()
     }
 
     fun clearIconCache() {
-        iconCache.evictAll()
+        synchronized(iconCacheLock) {
+            iconCache.clear()
+        }
     }
 
     fun inspectApkFile(
@@ -334,7 +345,7 @@ object ApkSignatureInspector {
 
     // ------------------------------------------------------------------ APK Signing Block (v2/v3/v3.1) & JAR (v1)
 
-    private fun detectSchemes(apkFile: File): ApkSignSchemes {
+    internal fun detectSchemes(apkFile: File): ApkSignSchemes {
         var hasV1 = false
         var hasV2 = false
         var hasV3 = false
@@ -397,7 +408,7 @@ object ApkSignatureInspector {
             }
             if (eocdPos < 0) return emptySet()
 
-            val eocdBuf = ByteBuffer.wrap(tail, eocdPos, 22).order(ByteOrder.LITTLE_ENDIAN)
+            val eocdBuf = ByteBuffer.wrap(tail, eocdPos, 22).slice().order(ByteOrder.LITTLE_ENDIAN)
             if (eocdBuf.getInt(0) != ZIP_EOCD_SIG) return emptySet()
             val centralDirOffset = eocdBuf.getInt(16).toLong() and 0xFFFFFFFFL
             if (centralDirOffset < 32 || centralDirOffset > fileLen) return emptySet()

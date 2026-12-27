@@ -2057,18 +2057,18 @@ private fun AboutScreen(showMessage: (String) -> Unit) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // Brand Hero Row
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Image(
                 painter = painterResource(R.drawable.ic_brand_logo),
                 contentDescription = "Keystore Tool logo",
-                modifier = Modifier.size(58.dp),
+                modifier = Modifier.size(48.dp),
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -2118,7 +2118,7 @@ private fun AboutScreen(showMessage: (String) -> Unit) {
             SecurityGuaranteeRow(
                 iconRes = R.drawable.ic_android,
                 title = "On-Device APK & App Inspection",
-                description = "No storage permission required. QUERY_ALL_PACKAGES is used strictly locally to inspect installed app signatures.",
+                description = "No storage permission. QUERY_ALL_PACKAGES is used locally to inspect app signatures.",
             )
         }
 
