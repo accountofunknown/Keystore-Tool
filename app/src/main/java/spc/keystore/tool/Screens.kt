@@ -2088,7 +2088,7 @@ private fun AboutScreen(showMessage: (String) -> Unit) {
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Built for zero-trust release key generation on Android.",
+                    text = "Built for zero-trust release key generation and offline APK signature inspection.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -2108,6 +2108,11 @@ private fun AboutScreen(showMessage: (String) -> Unit) {
                 iconRes = R.drawable.ic_cloud_off,
                 title = "No Cloud Backup Leakage",
                 description = "Keys live in memory until explicitly saved via Storage Access Framework.",
+            )
+            SecurityGuaranteeRow(
+                iconRes = R.drawable.ic_android,
+                title = "On-Device APK & App Inspection",
+                description = "No storage permission required. QUERY_ALL_PACKAGES is used strictly locally to inspect installed app signatures.",
             )
         }
 

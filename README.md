@@ -30,19 +30,21 @@
 ### Light Mode
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Generate Keystore (Light)" width="185" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Key Ready & Export Bundle (Light)" width="185" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Inspect Keystore (Light)" width="185" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="About & Security (Light)" width="185" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Generate Keystore (Light)" width="155" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Key Ready & Export Bundle (Light)" width="155" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Inspect Keystore (Light)" width="155" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="Inspect Installed App & APK Signatures (Light)" width="155" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="About & Security (Light)" width="155" />
 </p>
 
 ### Dark Mode
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="Generate Keystore (Dark)" width="185" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="Key Ready & Export Bundle (Dark)" width="185" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" alt="Inspect Keystore (Dark)" width="185" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" alt="About & Security (Dark)" width="185" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="Generate Keystore (Dark)" width="155" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" alt="Key Ready & Export Bundle (Dark)" width="155" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" alt="Inspect Keystore (Dark)" width="155" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/9.png" alt="Inspect Installed App & APK Signatures (Dark)" width="155" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/10.png" alt="About & Security (Dark)" width="155" />
 </p>
 
 ## Features
