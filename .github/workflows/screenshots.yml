@@ -38,7 +38,7 @@ jobs:
           cache-provider: basic
 
       - name: Accept Android SDK licenses
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/sdkmanager" --licenses > /dev/null || true
 
       - name: Enable KVM group permissions
         run: |
@@ -61,16 +61,16 @@ jobs:
             mkdir -p fastlane/metadata/android/en-US/images/phoneScreenshots
             adb pull /sdcard/Android/data/spc.keystore.tool/files/screenshots/. fastlane/metadata/android/en-US/images/phoneScreenshots/
 
-      - name: Verify captured Light (1-4) & Dark (5-8) screenshots
+      - name: Verify captured Light (1-5) & Dark (6-10) screenshots
         run: |
           set -euo pipefail
-          for i in 1 2 3 4; do
+          for i in 1 2 3 4 5; do
             test -s "fastlane/metadata/android/en-US/images/phoneScreenshots/${i}.png" || {
               echo "::error::Missing or empty Light Mode screenshot ${i}.png"
               exit 1
             }
           done
-          for i in 5 6 7 8; do
+          for i in 6 7 8 9 10; do
             test -s "fastlane/metadata/android/en-US/images/phoneScreenshots/${i}.png" || {
               echo "::error::Missing or empty Dark Mode screenshot ${i}.png"
               exit 1
