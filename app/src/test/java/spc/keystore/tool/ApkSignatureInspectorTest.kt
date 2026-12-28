@@ -37,7 +37,7 @@ class ApkSignatureInspectorTest {
         assertTrue(schemes.hasV2, "Expected v2 APK Signing Block")
         assertTrue(schemes.hasV3, "Expected v3 APK Signing Block")
         assertTrue(schemes.hasV31, "Expected v3.1 APK Signing Block")
-        assertEquals("Scheme v1 + v2 + v3 + v3.1", schemes.primaryBadgeLabel())
+        assertEquals("Schemes present: v1 + v2 + v3 + v3.1", schemes.primaryBadgeLabel())
     }
 
     @Test
@@ -56,12 +56,12 @@ class ApkSignatureInspectorTest {
         assertTrue(schemes.hasV2, "Expected v2 APK Signing Block")
         assertFalse(schemes.hasV3)
         assertFalse(schemes.hasV31)
-        assertEquals("Scheme v2", schemes.primaryBadgeLabel())
+        assertEquals("Schemes present: v2", schemes.primaryBadgeLabel())
     }
 
     @Test
     fun emptySchemesAreNotLabelledVerified() {
-        assertEquals("Scheme unknown", ApkSignSchemes().primaryBadgeLabel())
+        assertEquals("Schemes unknown", ApkSignSchemes().primaryBadgeLabel())
     }
 
     @Test

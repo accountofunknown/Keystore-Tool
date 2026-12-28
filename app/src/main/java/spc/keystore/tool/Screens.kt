@@ -10,6 +10,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.PersistableBundle
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -140,6 +141,65 @@ fun App(vm: MainViewModel = viewModel(), darkTheme: Boolean = false) {
         }
     }
 
+    val zipLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val active = vm.result
+        if (active == null) {
+            handleLostKeyExport(scope, ctx, uri, showMessage)
+            return@rememberLauncherForActivityResult
+        }
+        val includePw = vm.includePasswordInZip
+        val safeAlias = BundleWriter.sanitizeAlias(active.alias)
+        val zipName = if (safeAlias.isNotEmpty()) "$safeAlias-bundle.zip" else "keystore-bundle.zip"
+        saveToAsync(scope, ctx, uri, showMessage, "Saved $zipName", { vm.savedZip = true; if (includePw) vm.passwordBackedUp = true }) {
+            BundleWriter.writeZip(active, includePw, it)
+        }
+    }
+    val p12Launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-pkcs12")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val active = vm.result
+        if (active == null) {
+            handleLostKeyExport(scope, ctx, uri, showMessage)
+            return@rememberLauncherForActivityResult
+        }
+        val safeAlias = BundleWriter.sanitizeAlias(active.alias)
+        val p12Name = if (safeAlias.isNotEmpty()) "$safeAlias.p12" else "release.p12"
+        saveToAsync(scope, ctx, uri, showMessage, "Saved $p12Name", { vm.savedP12 = true }) {
+            it.write(active.p12)
+        }
+    }
+    val pwLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val active = vm.result
+        if (active == null) {
+            handleLostKeyExport(scope, ctx, uri, showMessage)
+            return@rememberLauncherForActivityResult
+        }
+        val safeAlias = BundleWriter.sanitizeAlias(active.alias)
+        val pwName = if (safeAlias.isNotEmpty()) "$safeAlias-password.txt" else "KEYSTORE_PASSWORD.txt"
+        saveToAsync(scope, ctx, uri, showMessage, "Saved $pwName", { vm.savedPassword = true; vm.passwordBackedUp = true }) { out ->
+            val b = active.passwordUtf8()
+            try {
+                out.write(b)
+            } finally {
+                b.fill(0)
+            }
+        }
+    }
+    val pemLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-pem-file")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val active = vm.result
+        if (active == null) {
+            handleLostKeyExport(scope, ctx, uri, showMessage)
+            return@rememberLauncherForActivityResult
+        }
+        val safeAlias = BundleWriter.sanitizeAlias(active.alias)
+        val pemName = if (safeAlias.isNotEmpty()) "$safeAlias-upload-cert.pem" else "upload_certificate.pem"
+        saveToAsync(scope, ctx, uri, showMessage, "Saved $pemName", { vm.savedPem = true }) { out ->
+            out.write(active.certificatePem.toByteArray(StandardCharsets.US_ASCII))
+        }
+    }
+
     val activeResult = vm.result
     val showingResult = !showAbout && vm.showResultScreen && activeResult != null
 
@@ -204,6 +264,10 @@ fun App(vm: MainViewModel = viewModel(), darkTheme: Boolean = false) {
                     showingResult && activeResult != null -> KeyReadyScreen(
                         vm = vm,
                         r = activeResult,
+                        onSaveZip = { zipLauncher.launch(it) },
+                        onSaveP12 = { p12Launcher.launch(it) },
+                        onSavePassword = { pwLauncher.launch(it) },
+                        onSavePem = { pemLauncher.launch(it) },
                         showMessage = showMessage,
                     )
                     vm.screen == Screen.GENERATE -> GenerateScreen(
@@ -605,7 +669,7 @@ private fun GenerateScreen(
             val bannerFg = if (fullyBackedUp) semantics.onSuccessContainer else semantics.onWarningContainer
             val bannerSub = when {
                 fullyBackedUp -> "Saved · Tap to open export options"
-                vm.hasSavedKeystore -> "Keystore saved · Tap to keep auto-generated password"
+                vm.hasSavedKeystore -> "Keystore saved · Tap to save auto-generated password"
                 else -> "Not saved yet · Tap to export or wipe"
             }
             Surface(
@@ -1045,10 +1109,13 @@ private fun GenerateScreen(
 private fun KeyReadyScreen(
     vm: MainViewModel,
     r: KeystoreEngine.Result,
+    onSaveZip: (String) -> Unit,
+    onSaveP12: (String) -> Unit,
+    onSavePassword: (String) -> Unit,
+    onSavePem: (String) -> Unit,
     showMessage: (String) -> Unit,
 ) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
     val semantics = LocalKeystoreToolColors.current
     var showPassword by remember(r) { mutableStateOf(false) }
     var activeTab by rememberSaveable { mutableStateOf(ResultSnippetTab.BASE64) }
@@ -1058,41 +1125,6 @@ private fun KeyReadyScreen(
     val p12Name = if (safeAlias.isNotEmpty()) "$safeAlias.p12" else "release.p12"
     val pemName = if (safeAlias.isNotEmpty()) "$safeAlias-upload-cert.pem" else "upload_certificate.pem"
     val pwName = if (safeAlias.isNotEmpty()) "$safeAlias-password.txt" else "KEYSTORE_PASSWORD.txt"
-
-    val zipLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        val includePw = vm.includePasswordInZip
-        if (uri != null) {
-            saveToAsync(scope, ctx, uri, showMessage, "Saved $zipName", { vm.savedZip = true; if (includePw) vm.passwordBackedUp = true }) {
-                BundleWriter.writeZip(r, includePw, it)
-            }
-        }
-    }
-    val p12Launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-pkcs12")) { uri ->
-        if (uri != null) {
-            saveToAsync(scope, ctx, uri, showMessage, "Saved $p12Name", { vm.savedP12 = true }) {
-                it.write(r.p12)
-            }
-        }
-    }
-    val pwLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-        if (uri != null) {
-            saveToAsync(scope, ctx, uri, showMessage, "Saved $pwName", { vm.savedPassword = true; vm.passwordBackedUp = true }) { out ->
-                val b = r.passwordUtf8()
-                try {
-                    out.write(b)
-                } finally {
-                    b.fill(0)
-                }
-            }
-        }
-    }
-    val pemLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-pem-file")) { uri ->
-        if (uri != null) {
-            saveToAsync(scope, ctx, uri, showMessage, "Saved $pemName", { vm.savedPem = true }) { out ->
-                out.write(r.certificatePem.toByteArray(StandardCharsets.US_ASCII))
-            }
-        }
-    }
 
     val daysFormatted = remember(vm.resultValidityDays) {
         NumberFormat.getIntegerInstance(Locale.US).format(vm.resultValidityDays)
@@ -1119,7 +1151,7 @@ private fun KeyReadyScreen(
         }
         val statusSubtitle = when {
             fullyBackedUp -> "Store the keystore and its password in separate places."
-            vm.hasSavedKeystore -> "Copy or save the auto-generated password before wiping."
+            vm.hasSavedKeystore -> "Save the auto-generated password before wiping."
             else -> "Export your .p12 or ZIP bundle before wiping."
         }
         Surface(
@@ -1282,7 +1314,6 @@ private fun KeyReadyScreen(
                             val pw = r.passwordCopy()
                             try {
                                 copyToClipboard(ctx, "Password", String(pw), sensitive = true, showMessage = showMessage)
-                                vm.passwordBackedUp = true
                             } finally {
                                 pw.fill('\u0000')
                             }
@@ -1352,7 +1383,7 @@ private fun KeyReadyScreen(
             }
 
             Button(
-                onClick = { zipLauncher.launch(zipName) },
+                onClick = { onSaveZip(zipName) },
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1379,21 +1410,21 @@ private fun KeyReadyScreen(
                     label = ".p12",
                     iconRes = if (vm.savedP12) R.drawable.ic_check else R.drawable.ic_key,
                     highlighted = vm.savedP12,
-                    onClick = { p12Launcher.launch(p12Name) },
+                    onClick = { onSaveP12(p12Name) },
                     modifier = Modifier.weight(1f),
                 )
                 QuickExportTile(
                     label = ".pem Cert",
                     iconRes = if (vm.savedPem) R.drawable.ic_check else R.drawable.ic_doc,
                     highlighted = vm.savedPem,
-                    onClick = { pemLauncher.launch(pemName) },
+                    onClick = { onSavePem(pemName) },
                     modifier = Modifier.weight(1f),
                 )
                 QuickExportTile(
                     label = "Password",
                     iconRes = if (vm.savedPassword) R.drawable.ic_check else R.drawable.ic_lock,
                     highlighted = vm.savedPassword,
-                    onClick = { pwLauncher.launch(pwName) },
+                    onClick = { onSavePassword(pwName) },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -2661,6 +2692,26 @@ internal fun formatFileSize(bytes: Long): String = when {
     bytes >= 1_048_576L -> String.format(Locale.US, "%.1f MB", bytes / 1_048_576.0)
     bytes >= 1024L -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
     else -> "$bytes B"
+}
+
+private fun handleLostKeyExport(
+    scope: CoroutineScope,
+    ctx: Context,
+    uri: Uri,
+    showMessage: (String) -> Unit,
+) {
+    scope.launch {
+        val deleted = withContext(Dispatchers.IO) {
+            runCatching { DocumentsContract.deleteDocument(ctx.contentResolver, uri) }.getOrDefault(false)
+        }
+        showMessage(
+            if (deleted) {
+                "App closed while file picker was open — key was cleared from memory. Generate and save again."
+            } else {
+                "App closed while file picker was open — key was cleared from memory. Remove the empty file, then generate and save again."
+            },
+        )
+    }
 }
 
 private fun saveToAsync(

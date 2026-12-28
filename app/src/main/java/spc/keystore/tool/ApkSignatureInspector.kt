@@ -53,7 +53,7 @@ data class ApkSignSchemes(
             if (hasV3) add("v3")
             if (hasV31) add("v3.1")
         }
-        return if (parts.isEmpty()) "Scheme unknown" else "Scheme ${parts.joinToString(" + ")}"
+        return if (parts.isEmpty()) "Schemes unknown" else "Schemes present: ${parts.joinToString(" + ")}"
     }
 }
 
@@ -528,8 +528,8 @@ object ApkSignatureInspector {
             isUnverifiedFallback -> "Unverified v1 (CMS only)"
             isRotated && schemes.hasV2 && idx == certs.lastIndex -> "Rotated · v2 Fallback"
             isRotated -> "Rotated Ancestor"
-            hasRotation && schemes.hasV31 -> "Scheme v3.1"
-            hasRotation && schemes.hasV3 -> "Scheme v3"
+            hasRotation && schemes.hasV31 -> "Schemes present: v3.1"
+            hasRotation && schemes.hasV3 -> "Schemes present: v3"
             else -> schemes.primaryBadgeLabel()
         }
         ApkSignerCert(
