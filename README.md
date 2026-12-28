@@ -16,7 +16,7 @@
 
 <p align="center">
   <img src="https://flat.badgen.net/badge/Android/7.0%2B%20(API%2024)/3DDC84" alt="Android 7.0+" />
-  <img src="https://flat.badgen.net/badge/Kotlin/2.2/7F52FF" alt="Kotlin 2.2" />
+  <img src="https://flat.badgen.net/badge/Kotlin/2.5/7F52FF" alt="Kotlin 2.5" />
   <img src="https://flat.badgen.net/badge/Jetpack%20Compose/Material%203/4285F4" alt="Jetpack Compose" />
   <img src="https://flat.badgen.net/badge/Bouncy%20Castle/1.87/0F1415" alt="Bouncy Castle 1.87" />
   <img src="https://flat.badgen.net/badge/Offline/100%25%20No%20Network/006A60" alt="100% Offline" />
@@ -84,9 +84,9 @@ Every export—including files inside the ZIP bundle—uses your sanitized key a
 
 ## Tech Stack
 
-- **UI**: Kotlin 2.2.20, Jetpack Compose (BOM `2025.12.00`), Material 3 (Light & Dark themes + circular vector launcher icon)
+- **UI**: Kotlin `2.5.0`, Jetpack Compose (BOM `2026.11.01`), Material 3 (Light & Dark themes + circular vector launcher icon)
 - **Crypto Engine**: Pure Java (`spc.keystore.tool.engine`) using Bouncy Castle `1.87`, strictly compatible with Android API 24+ and tested across JDK 8, 11, 17, and 21
-- **Build System**: Android Gradle Plugin `8.13.0`, Gradle `8.13`, `minSdk 24`, `targetSdk 36`
+- **Build System**: Android Gradle Plugin `9.5.3`, Gradle `9.9.4`, `compileSdk 37.1`, `minSdk 24`, `targetSdk 36`
 
 ## Building Locally
 
@@ -95,7 +95,7 @@ Every export—including files inside the ZIP bundle—uses your sanitized key a
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-Output APKs are written to `app/build/outputs/apk/<buildType>/KeystoreTool-v<version>-build<versionCode>-<buildType>.apk`.
+Local builds write APKs to `app/build/outputs/apk/<buildType>/app-<buildType>.apk`; CI release builds publish versioned APKs as `KeystoreTool-v<version>-build<versionCode>-<buildType>.apk`.
 
 ## License
 

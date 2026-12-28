@@ -1,7 +1,6 @@
-// Pinned to a stack verified to work together (AGP 8.13 / Gradle 8.13 / Kotlin 2.2.20 / Compose BOM 2025.12.00).
-// AGP 9.x is current, but changes how Kotlin is configured; upgrade deliberately, not by accident.
+// Pinned to a modern verified stack (AGP 9.5.3 / Gradle 9.9.4 / Kotlin 2.5.0 / Compose BOM 2026.11.01).
+// AGP 9 includes built-in Kotlin support; the Compose compiler plugin aligns the Kotlin version.
 plugins {
-    id("com.android.application") version "8.13.0" apply false
-    id("org.jetbrains.kotlin.android") version "2.2.20" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.2.20" apply false
+    id("com.android.application") version "9.5.3" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0" apply false
 }

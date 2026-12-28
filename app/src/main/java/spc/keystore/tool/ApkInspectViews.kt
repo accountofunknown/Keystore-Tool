@@ -14,7 +14,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -70,6 +69,7 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import spc.keystore.tool.engine.BundleWriter
 
 @Composable
 internal fun ApkFileInspectContent(
@@ -284,9 +284,7 @@ internal fun ApkFileInspectContent(
             subtitle = signer.roleSubtitle,
             signer = signer,
             onExportPem = {
-                val prefix = (activeResult.packageName ?: signer.commonName)
-                    .replace(Regex("[^A-Za-z0-9._-]+"), "_")
-                    .trim('_', '.', '-')
+                val prefix = BundleWriter.sanitizeAlias(activeResult.packageName ?: signer.commonName)
                     .ifEmpty { "apk-signer" }
                 onExportPem("$prefix-signer${signer.index}.pem", signer.certificatePem)
             },
@@ -387,7 +385,7 @@ internal fun InstalledAppInspectContent(
             } else {
                 null
             },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -533,9 +531,7 @@ internal fun InstalledAppInspectContent(
                 subtitle = cardSubtitle,
                 signer = signer,
                 onExportPem = {
-                    val prefix = (res.packageName ?: res.displayTitle)
-                        .replace(Regex("[^A-Za-z0-9._-]+"), "_")
-                        .trim('_', '.', '-')
+                    val prefix = BundleWriter.sanitizeAlias(res.packageName ?: res.displayTitle)
                         .ifEmpty { "app-signer" }
                     val suffix = if (res.signers.size > 1) "-signer${idx + 1}" else ""
                     onExportPem("$prefix$suffix.pem", signer.certificatePem)
@@ -685,7 +681,6 @@ private fun ApkMetadataRow(result: ApkInspectionResult) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ApkSignerCard(
     title: String,

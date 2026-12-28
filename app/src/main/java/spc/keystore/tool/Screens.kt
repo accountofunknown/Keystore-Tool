@@ -20,6 +20,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -728,6 +729,7 @@ private fun GenerateScreen(
                 placeholder = "upload-release",
                 error = vm.errors["alias"],
                 enabled = !vm.generating,
+                autoCorrectEnabled = false,
                 imeAction = ImeAction.Next,
             )
 
@@ -855,6 +857,7 @@ private fun GenerateScreen(
                 error = vm.errors["country"],
                 enabled = !vm.generating,
                 capitalization = KeyboardCapitalization.Characters,
+                autoCorrectEnabled = false,
                 imeAction = if (optionalExpanded) ImeAction.Next else ImeAction.Done,
             )
 
@@ -927,6 +930,7 @@ private fun GenerateScreen(
                         error = vm.errors["validityDays"],
                         enabled = !vm.generating,
                         keyboard = KeyboardType.Number,
+                        autoCorrectEnabled = false,
                         imeAction = ImeAction.Done,
                     )
                 }
@@ -1333,7 +1337,14 @@ private fun KeyReadyScreen(
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .toggleable(
+                        value = vm.includePasswordInZip,
+                        role = Role.Switch,
+                        onValueChange = { vm.includePasswordInZip = it },
+                    ),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1354,7 +1365,7 @@ private fun KeyReadyScreen(
                     }
                     Switch(
                         checked = vm.includePasswordInZip,
-                        onCheckedChange = { vm.includePasswordInZip = it },
+                        onCheckedChange = null,
                     )
                 }
             }
@@ -1798,7 +1809,7 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
             }
 
             vm.inspectError?.let { err ->
-                val errorTitle = if (err.contains("MAC", ignoreCase = true) || err.contains("password", ignoreCase = true)) {
+                val errorTitle = if (isPasswordError) {
                     "Incorrect keystore password"
                 } else {
                     "Unable to inspect keystore"
@@ -2468,6 +2479,7 @@ private fun LabeledInput(
     enabled: Boolean = true,
     keyboard: KeyboardType = KeyboardType.Text,
     capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
+    autoCorrectEnabled: Boolean = true,
     imeAction: ImeAction = ImeAction.Next,
 ) {
     val focusManager = LocalFocusManager.current
@@ -2503,6 +2515,7 @@ private fun LabeledInput(
             keyboardOptions = KeyboardOptions(
                 keyboardType = keyboard,
                 capitalization = capitalization,
+                autoCorrectEnabled = autoCorrectEnabled,
                 imeAction = imeAction,
             ),
             keyboardActions = KeyboardActions(
@@ -2551,6 +2564,7 @@ private fun PasswordInput(
         visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Password,
+            autoCorrectEnabled = false,
             imeAction = imeAction,
         ),
         keyboardActions = if (onDone != null) KeyboardActions(onDone = { onDone() }) else KeyboardActions.Default,

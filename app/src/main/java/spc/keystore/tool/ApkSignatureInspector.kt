@@ -22,7 +22,6 @@ import java.io.InputStream
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.security.MessageDigest
 import java.security.PublicKey
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
@@ -38,7 +37,7 @@ import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.asn1.x500.style.BCStyle
 import org.bouncycastle.asn1.x500.style.IETFUtils
 import org.bouncycastle.cms.CMSSignedData
-import org.bouncycastle.util.encoders.Base64
+import spc.keystore.tool.engine.KeystoreEngine
 
 data class ApkSignSchemes(
     val hasV1: Boolean = false,
@@ -107,7 +106,7 @@ object ApkSignatureInspector {
     private const val APK_SIG_SCHEME_V2_BLOCK_ID = 0x7109871a
     private const val APK_SIG_SCHEME_V3_BLOCK_ID = 0xf05368c0.toInt()
     private const val APK_SIG_SCHEME_V31_BLOCK_ID = 0x1b93ad61
-    private val HEX = "0123456789ABCDEF".toCharArray()
+    private const val STALE_CACHE_AGE_MS = 5L * 60L * 1000L
 
     private const val MAX_ICON_CACHE_ENTRIES = 80
 
@@ -475,7 +474,7 @@ object ApkSignatureInspector {
                 }
             }
         }
-        found.distinctBy { fingerprint("SHA-256", it) }
+        found.distinctBy { KeystoreEngine.fingerprint("SHA-256", it) }
     }.getOrDefault(emptyList())
 
     private fun readEntryBounded(input: InputStream, maxBytes: Int): ByteArray? {
@@ -491,11 +490,13 @@ object ApkSignatureInspector {
     }
 
     private fun cleanupStaleCacheFiles(cacheDir: File) {
+        val cutoff = System.currentTimeMillis() - STALE_CACHE_AGE_MS
         runCatching {
             cacheDir.listFiles()?.forEach { file ->
                 if (file.isFile &&
                     file.name.startsWith(TEMP_FILE_PREFIX) &&
-                    file.name.endsWith(TEMP_FILE_SUFFIX)
+                    file.name.endsWith(TEMP_FILE_SUFFIX) &&
+                    file.lastModified() < cutoff
                 ) {
                     file.delete()
                 }
@@ -537,14 +538,14 @@ object ApkSignatureInspector {
             keyDescription = describePublicKey(cert.publicKey),
             notBefore = cert.notBefore,
             notAfter = cert.notAfter,
-            sha1 = fingerprint("SHA-1", cert),
-            sha256 = fingerprint("SHA-256", cert),
-            certificatePem = toPem(cert),
+            sha1 = KeystoreEngine.fingerprint("SHA-1", cert),
+            sha256 = KeystoreEngine.fingerprint("SHA-256", cert),
+            certificatePem = KeystoreEngine.toPem(cert),
         )
     }
 
     private fun extractDisplayName(cert: X509Certificate): String = runCatching {
-        val x500 = X500Name(cert.subjectX500Principal.name)
+        val x500 = X500Name.getInstance(cert.subjectX500Principal.encoded)
         val cnRdn = x500.getRDNs(BCStyle.CN).firstOrNull()?.first?.value
         if (cnRdn != null) return IETFUtils.valueToString(cnRdn)
         val oRdn = x500.getRDNs(BCStyle.O).firstOrNull()?.first?.value
@@ -565,30 +566,6 @@ object ApkSignatureInspector {
         }
         is DSAPublicKey -> "DSA ${pk.params.p.bitLength()}-bit"
         else -> pk.algorithm
-    }
-
-    private fun fingerprint(algorithm: String, cert: X509Certificate): String {
-        val d = MessageDigest.getInstance(algorithm).digest(cert.encoded)
-        val sb = StringBuilder(d.size * 3)
-        for (i in d.indices) {
-            if (i > 0) sb.append(':')
-            val b = d[i].toInt() and 0xFF
-            sb.append(HEX[b ushr 4]).append(HEX[b and 0x0F])
-        }
-        return sb.toString()
-    }
-
-    private fun toPem(cert: X509Certificate): String {
-        val b64 = Base64.toBase64String(cert.encoded)
-        val sb = StringBuilder(b64.length + 80)
-        sb.append("-----BEGIN CERTIFICATE-----\n")
-        var i = 0
-        while (i < b64.length) {
-            sb.append(b64, i, minOf(i + 64, b64.length)).append('\n')
-            i += 64
-        }
-        sb.append("-----END CERTIFICATE-----\n")
-        return sb.toString()
     }
 
     private fun drawableToImageBitmap(drawable: Drawable, sizePx: Int): ImageBitmap {

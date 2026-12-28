@@ -11,6 +11,8 @@ import java.security.KeyStore;
 import java.security.PublicKey;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
+import java.security.interfaces.DSAPublicKey;
+import java.security.interfaces.ECPublicKey;
 import java.security.interfaces.RSAPublicKey;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -64,9 +66,7 @@ public final class KeystoreInspector {
             this.issuer = c.getIssuerX500Principal().getName(X500Principal.RFC2253);
             this.serialHex = c.getSerialNumber().toString(16).toUpperCase(java.util.Locale.ROOT);
             this.sigAlgorithm = c.getSigAlgName();
-            PublicKey pk = c.getPublicKey();
-            this.keyDescription = pk instanceof RSAPublicKey
-                    ? "RSA " + ((RSAPublicKey) pk).getModulus().bitLength() + "-bit" : pk.getAlgorithm();
+            this.keyDescription = describePublicKey(c.getPublicKey());
             this.notBefore = c.getNotBefore();
             this.notAfter = c.getNotAfter();
             this.sha1 = sha1;
@@ -76,6 +76,23 @@ public final class KeystoreInspector {
     }
 
     private KeystoreInspector() {}
+
+    private static String describePublicKey(PublicKey pk) {
+        if (pk instanceof RSAPublicKey) {
+            return "RSA " + ((RSAPublicKey) pk).getModulus().bitLength() + "-bit";
+        }
+        if (pk instanceof ECPublicKey) {
+            int bits = ((ECPublicKey) pk).getParams().getOrder().bitLength();
+            if (bits == 256) return "ECDSA P-256";
+            if (bits == 384) return "ECDSA P-384";
+            if (bits == 521) return "ECDSA P-521";
+            return "ECDSA " + bits + "-bit";
+        }
+        if (pk instanceof DSAPublicKey) {
+            return "DSA " + ((DSAPublicKey) pk).getParams().getP().bitLength() + "-bit";
+        }
+        return pk.getAlgorithm();
+    }
 
     /** API 24-safe single-line Base64 encoder for copying an inspected .p12 as a CI secret. */
     public static String toBase64(byte[] p12) {

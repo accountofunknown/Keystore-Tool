@@ -302,7 +302,7 @@ public final class KeystoreEngine {
     }
 
     /** Encodes the public X.509 certificate in standard 64-column PEM format (for Play Console upload key). */
-    static String toPem(X509Certificate cert) throws GeneralSecurityException {
+    public static String toPem(X509Certificate cert) throws GeneralSecurityException {
         String b64 = Base64.toBase64String(cert.getEncoded());
         StringBuilder sb = new StringBuilder(b64.length() + 80);
         sb.append("-----BEGIN CERTIFICATE-----\n");
@@ -337,7 +337,7 @@ public final class KeystoreEngine {
         return out;
     }
 
-    static String fingerprint(String algorithm, X509Certificate cert) throws GeneralSecurityException {
+    public static String fingerprint(String algorithm, X509Certificate cert) throws GeneralSecurityException {
         byte[] d = MessageDigest.getInstance(algorithm).digest(cert.getEncoded());
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < d.length; i++) {
@@ -355,7 +355,7 @@ public final class KeystoreEngine {
                 + "Alias name: " + r.alias + "\n"
                 + "Owner: " + dn + "\n"
                 + "Issuer: " + cert.getIssuerX500Principal().getName(X500Principal.RFC2253) + "\n"
-                + "Serial number: " + cert.getSerialNumber().toString(16) + "\n"
+                + "Serial number: " + cert.getSerialNumber().toString(16).toUpperCase(java.util.Locale.ROOT) + "\n"
                 + "Valid from: " + cert.getNotBefore() + "\n"
                 + "Valid until: " + cert.getNotAfter() + "\n"
                 + "Certificate fingerprints:\n"
