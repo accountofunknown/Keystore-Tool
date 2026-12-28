@@ -82,14 +82,18 @@ public final class KeystoreInspector {
             return "RSA " + ((RSAPublicKey) pk).getModulus().bitLength() + "-bit";
         }
         if (pk instanceof ECPublicKey) {
-            int bits = ((ECPublicKey) pk).getParams().getOrder().bitLength();
+            java.security.spec.ECParameterSpec params = ((ECPublicKey) pk).getParams();
+            if (params == null || params.getOrder() == null) return "ECDSA";
+            int bits = params.getOrder().bitLength();
             if (bits == 256) return "ECDSA P-256";
             if (bits == 384) return "ECDSA P-384";
             if (bits == 521) return "ECDSA P-521";
             return "ECDSA " + bits + "-bit";
         }
         if (pk instanceof DSAPublicKey) {
-            return "DSA " + ((DSAPublicKey) pk).getParams().getP().bitLength() + "-bit";
+            java.security.interfaces.DSAParams params = ((DSAPublicKey) pk).getParams();
+            if (params == null || params.getP() == null) return "DSA";
+            return "DSA " + params.getP().bitLength() + "-bit";
         }
         return pk.getAlgorithm();
     }

@@ -223,7 +223,6 @@ private fun MainTopBar(
     onToggleTheme: () -> Unit,
     onShowAbout: () -> Unit,
 ) {
-    val semantics = LocalKeystoreToolColors.current
     Surface(color = MaterialTheme.colorScheme.background) {
         Column {
             Row(
@@ -252,32 +251,7 @@ private fun MainTopBar(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Surface(
-                            shape = CircleShape,
-                            color = semantics.successContainer,
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_shield_check),
-                                    contentDescription = null,
-                                    tint = semantics.successAccent,
-                                    modifier = Modifier.size(11.dp),
-                                )
-                                Text(
-                                    text = "100% Offline",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
-                                        lineHeight = 12.sp,
-                                    ),
-                                    color = semantics.onSuccessContainer,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
+                        OfflineBadge()
                     }
                 }
                 Row(
@@ -394,7 +368,7 @@ private fun KeyReadyTopBar(
                     modifier = Modifier
                         .heightIn(min = 36.dp)
                         .clip(CircleShape)
-                        .clickable {
+                        .clickable(role = Role.Button) {
                             if (safeToDiscard) onWipeConfirmed() else confirmWipe = true
                         },
                 ) {
@@ -424,7 +398,6 @@ private fun KeyReadyTopBar(
 
 @Composable
 private fun AboutTopBar(onBack: () -> Unit) {
-    val semantics = LocalKeystoreToolColors.current
     Surface(color = MaterialTheme.colorScheme.background) {
         Column {
             Row(
@@ -460,35 +433,41 @@ private fun AboutTopBar(onBack: () -> Unit) {
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Surface(
-                        shape = CircleShape,
-                        color = semantics.successContainer,
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_shield_check),
-                                contentDescription = null,
-                                tint = semantics.successAccent,
-                                modifier = Modifier.size(11.dp),
-                            )
-                            Text(
-                                text = "100% Offline",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    lineHeight = 12.sp,
-                                ),
-                                color = semantics.onSuccessContainer,
-                                maxLines = 1,
-                            )
-                        }
-                    }
+                    OfflineBadge()
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        }
+    }
+}
+
+@Composable
+private fun OfflineBadge() {
+    val semantics = LocalKeystoreToolColors.current
+    Surface(
+        shape = CircleShape,
+        color = semantics.successContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_shield_check),
+                contentDescription = null,
+                tint = semantics.successAccent,
+                modifier = Modifier.size(11.dp),
+            )
+            Text(
+                text = "100% Offline",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                ),
+                color = semantics.onSuccessContainer,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -757,7 +736,7 @@ private fun GenerateScreen(
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable(enabled = !vm.generating) { vm.password = ""; vm.clearFieldError("password") }
+                                .clickable(enabled = !vm.generating, role = Role.Button) { vm.password = ""; vm.clearFieldError("password") }
                                 .padding(horizontal = 8.dp, vertical = 8.dp),
                         )
                     }
@@ -1358,7 +1337,7 @@ private fun KeyReadyScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "Excluded by default for safer CI storage",
+                            text = "Excluded by default · ZIP still contains your encrypted .p12 private key",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1477,7 +1456,7 @@ private fun KeyReadyScreen(
                         modifier = Modifier
                             .heightIn(min = 36.dp)
                             .clip(CircleShape)
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 val label = if (activeTab == ResultSnippetTab.BASE64) "Keystore Base64" else "Gradle / CI config"
                                 copyToClipboard(
                                     ctx = ctx,
@@ -1485,6 +1464,11 @@ private fun KeyReadyScreen(
                                     text = snippetPayload,
                                     sensitive = activeTab == ResultSnippetTab.BASE64,
                                     showMessage = showMessage,
+                                    alwaysNotifyMessage = if (activeTab == ResultSnippetTab.BASE64) {
+                                        "Keystore Base64 copied — contains your encrypted private key; treat as a secret"
+                                    } else {
+                                        null
+                                    },
                                 )
                             },
                     ) {
@@ -1827,8 +1811,8 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            copyToClipboard(ctx, "Keystore Base64", b64, sensitive = true, showMessage = showMessage)
+                        .clickable(role = Role.Button) {
+                            copyToClipboard(ctx, "Keystore Base64", b64, sensitive = true, showMessage = showMessage, alwaysNotifyMessage = "Keystore Base64 copied — contains your encrypted private key; treat as a secret")
                         },
                 ) {
                     Row(
@@ -1858,9 +1842,9 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
             EntryCard(
                 e = entry,
                 onExportPem = {
-                    pendingPem = entry.certificatePem
                     val safeAlias = BundleWriter.sanitizeAlias(entry.alias)
-                    inspectPemLauncher.launch(if (safeAlias.isNotEmpty()) "$safeAlias-upload-cert.pem" else "upload_certificate.pem")
+                    val fileName = if (safeAlias.isNotEmpty()) "$safeAlias-upload-cert.pem" else "upload_certificate.pem"
+                    onExportPem(fileName, entry.certificatePem)
                 },
                 showMessage = showMessage,
             )
@@ -2442,7 +2426,7 @@ internal fun FingerprintWell(
                     modifier = Modifier
                         .heightIn(min = 36.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClick = onCopy)
+                        .clickable(role = Role.Button, onClick = onCopy)
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                 ) {
                     Icon(
@@ -2661,6 +2645,7 @@ internal fun copyToClipboard(
     text: String,
     sensitive: Boolean,
     showMessage: (String) -> Unit,
+    alwaysNotifyMessage: String? = null,
 ) {
     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
     val clip = ClipData.newPlainText(label, text)
@@ -2668,7 +2653,9 @@ internal fun copyToClipboard(
         clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
     }
     cm.setPrimaryClip(clip)
-    if (Build.VERSION.SDK_INT < 33) {
+    if (alwaysNotifyMessage != null) {
+        showMessage(alwaysNotifyMessage)
+    } else if (Build.VERSION.SDK_INT < 33) {
         showMessage("$label copied")
     }
 }

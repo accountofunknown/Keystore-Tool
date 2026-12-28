@@ -238,6 +238,8 @@ class MainViewModel : ViewModel() {
                 passwordBackedUp = false
                 password = "" // the result screen shows it; no reason to keep it in the form
                 showResultScreen = true
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 generateError = e.message ?: e.javaClass.simpleName
             } finally {
@@ -272,6 +274,7 @@ class MainViewModel : ViewModel() {
         inspectFileName = name ?: "keystore"
         inspectFileSize = bytes.size.toLong()
         inspectBytes = bytes
+        inspectPassword = ""
         inspectEntries = emptyList()
         inspectBase64 = null
         inspectError = null
@@ -312,6 +315,8 @@ class MainViewModel : ViewModel() {
                 } else {
                     inspectPassword = "" // no reason to keep the password in the form once unlocked
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: IOException) {
                 inspectEntries = emptyList()
                 inspectBase64 = null
@@ -424,6 +429,9 @@ class MainViewModel : ViewModel() {
         apkInspectJob?.cancel()
         installedAppInspectJob?.cancel()
         result?.wipe()
+        password = ""
+        inspectPassword = ""
+        inspectBase64 = null
         inspectBytes?.fill(0)
         inspectBytes = null
         ApkSignatureInspector.clearIconCache()

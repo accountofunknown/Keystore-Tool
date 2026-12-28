@@ -271,6 +271,13 @@ internal fun ApkFileInspectContent(
         if (activeResult != null) {
             ApkMetadataRow(result = activeResult)
 
+            if (activeResult.isUnverifiedFallback) {
+                ErrorBanner(
+                    title = "Signature not verified",
+                    message = "Android PackageManager could not verify this APK's signature. The certificate below was read directly from META-INF without verifying APK integrity — do not trust it for security decisions.",
+                )
+            }
+
             if (activeResult.hasKeyRotation) {
                 KeyRotationBanner(isV31 = activeResult.schemes.hasV31)
             }
@@ -283,6 +290,7 @@ internal fun ApkFileInspectContent(
             title = "Signer #${signer.index} · ${signer.commonName}",
             subtitle = signer.roleSubtitle,
             signer = signer,
+            isUnverified = activeResult.isUnverifiedFallback,
             onExportPem = {
                 val prefix = BundleWriter.sanitizeAlias(activeResult.packageName ?: signer.commonName)
                     .ifEmpty { "apk-signer" }
@@ -447,7 +455,7 @@ internal fun InstalledAppInspectContent(
                     },
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable(enabled = !vm.loadingInstalledApps) {
+                        .clickable(enabled = !vm.loadingInstalledApps, role = Role.Button) {
                             vm.refreshInstalledApps(ctx)
                         }
                         .padding(horizontal = 8.dp, vertical = 8.dp),
@@ -686,6 +694,7 @@ private fun ApkSignerCard(
     title: String,
     subtitle: String,
     signer: ApkSignerCert,
+    isUnverified: Boolean = false,
     onExportPem: () -> Unit,
     showMessage: (String) -> Unit,
 ) {
@@ -752,9 +761,21 @@ private fun ApkSignerCard(
         ) {
             StatusPill(
                 text = signer.schemeBadge,
-                container = if (signer.isRotated) MaterialTheme.colorScheme.surfaceContainer else semantics.successContainer,
-                content = if (signer.isRotated) MaterialTheme.colorScheme.onSurfaceVariant else semantics.onSuccessContainer,
-                iconRes = if (signer.isRotated) null else R.drawable.ic_shield_check,
+                container = when {
+                    isUnverified -> MaterialTheme.colorScheme.errorContainer
+                    signer.isRotated -> MaterialTheme.colorScheme.surfaceContainer
+                    else -> semantics.successContainer
+                },
+                content = when {
+                    isUnverified -> MaterialTheme.colorScheme.onErrorContainer
+                    signer.isRotated -> MaterialTheme.colorScheme.onSurfaceVariant
+                    else -> semantics.onSuccessContainer
+                },
+                iconRes = when {
+                    isUnverified -> R.drawable.ic_error
+                    signer.isRotated -> null
+                    else -> R.drawable.ic_shield_check
+                },
             )
             StatusPill(
                 text = signer.keyDescription,
@@ -848,6 +869,9 @@ private fun ApkSignerCard(
             FilledTonalButton(
                 onClick = {
                     val summary = buildString {
+                        if (isUnverified) {
+                            appendLine("WARNING: Signature NOT verified by Android PackageManager (raw META-INF fallback)")
+                        }
                         appendLine("Signer: $title")
                         appendLine("Scheme: ${signer.schemeBadge}")
                         appendLine("Owner: ${signer.subject}")

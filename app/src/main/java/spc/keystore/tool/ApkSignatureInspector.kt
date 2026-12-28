@@ -85,6 +85,7 @@ data class ApkInspectionResult(
     val hasKeyRotation: Boolean,
     val signers: List<ApkSignerCert>,
     val fileSizeBytes: Long? = null,
+    val isUnverifiedFallback: Boolean = false,
 )
 
 data class InstalledAppSummary(
@@ -171,7 +172,8 @@ object ApkSignatureInspector {
             val pkgInfo = getArchivePackageInfo(pm, tmpFile.absolutePath)
 
             val rawCerts = extractCertsFromPackageInfo(pkgInfo)
-            val (certs, hasRotation) = if (rawCerts.first.isNotEmpty()) {
+            val usedFallback = rawCerts.first.isEmpty()
+            val (certs, hasRotation) = if (!usedFallback) {
                 rawCerts
             } else {
                 val fallback = extractCertsFallback(tmpFile)
@@ -184,7 +186,7 @@ object ApkSignatureInspector {
                 )
             }
 
-            val signers = buildSignerList(certs, schemes, hasRotation)
+            val signers = buildSignerList(certs, schemes, hasRotation, isUnverifiedFallback = usedFallback)
             val versionCode = pkgInfo?.let { getVersionCodeCompat(it) }
             val targetSdk = pkgInfo?.applicationInfo?.targetSdkVersion?.takeIf { it > 0 }
 
@@ -198,6 +200,7 @@ object ApkSignatureInspector {
                 hasKeyRotation = hasRotation,
                 signers = signers,
                 fileSizeBytes = streamedBytes,
+                isUnverifiedFallback = usedFallback,
             )
         } finally {
             tmpFile.delete()
@@ -439,10 +442,11 @@ object ApkSignatureInspector {
                 val bb = ByteBuffer.wrap(pairHeader).order(ByteOrder.LITTLE_ENDIAN)
                 val pairLen = bb.long
                 val id = bb.int
-                if (pairLen < 4 || pairLen > pairsEnd - pos - 8) break
+                if (pairLen < 4 || pairLen > pairsEnd - pos - 8) return emptySet()
                 ids.add(id)
                 pos += 8 + pairLen
             }
+            if (pos != pairsEnd) return emptySet()
         }
         return ids
     }
@@ -510,15 +514,18 @@ object ApkSignatureInspector {
         certs: List<X509Certificate>,
         schemes: ApkSignSchemes,
         hasRotation: Boolean,
+        isUnverifiedFallback: Boolean = false,
     ): List<ApkSignerCert> = certs.mapIndexed { idx, cert ->
-        val isRotated = hasRotation && idx > 0
+        val isRotated = !isUnverifiedFallback && hasRotation && idx > 0
         val cn = extractDisplayName(cert)
         val role = when {
+            isUnverifiedFallback -> "Unverified certificate (PackageManager did not verify)"
             hasRotation && idx == 0 -> "Active signing certificate"
             isRotated -> "Rotated ancestor in v3 lineage"
             else -> "Public signing certificate"
         }
         val schemeBadge = when {
+            isUnverifiedFallback -> "Unverified v1 (CMS only)"
             isRotated && schemes.hasV2 && idx == certs.lastIndex -> "Rotated · v2 Fallback"
             isRotated -> "Rotated Ancestor"
             hasRotation && schemes.hasV31 -> "Scheme v3.1"
@@ -533,7 +540,7 @@ object ApkSignatureInspector {
             isRotated = isRotated,
             subject = cert.subjectX500Principal.getName(X500Principal.RFC2253),
             issuer = cert.issuerX500Principal.getName(X500Principal.RFC2253),
-            serialHex = cert.serialNumber.toString(16).uppercase(Locale.US),
+            serialHex = cert.serialNumber.toString(16).uppercase(Locale.ROOT),
             sigAlgorithm = cert.sigAlgName,
             keyDescription = describePublicKey(cert.publicKey),
             notBefore = cert.notBefore,
@@ -556,15 +563,16 @@ object ApkSignatureInspector {
     private fun describePublicKey(pk: PublicKey): String = when (pk) {
         is RSAPublicKey -> "RSA ${pk.modulus.bitLength()}-bit"
         is ECPublicKey -> {
-            val bits = pk.params.order.bitLength()
+            val bits = pk.params?.order?.bitLength()
             when (bits) {
+                null -> "ECDSA"
                 256 -> "ECDSA P-256"
                 384 -> "ECDSA P-384"
                 521 -> "ECDSA P-521"
                 else -> "ECDSA $bits-bit"
             }
         }
-        is DSAPublicKey -> "DSA ${pk.params.p.bitLength()}-bit"
+        is DSAPublicKey -> pk.params?.p?.bitLength()?.let { "DSA $it-bit" } ?: "DSA"
         else -> pk.algorithm
     }
 

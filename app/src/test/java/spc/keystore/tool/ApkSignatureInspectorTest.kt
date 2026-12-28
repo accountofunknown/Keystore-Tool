@@ -64,7 +64,61 @@ class ApkSignatureInspectorTest {
         assertEquals("Scheme unknown", ApkSignSchemes().primaryBadgeLabel())
     }
 
+    @Test
+    fun rejectsMalformedSigningBlockWithCorruptSecondPair() {
+        val pairsOut = ByteArrayOutputStream().apply {
+            // Valid v2 pair
+            write(ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN).putLong(8L).putInt(0x7109871a).array())
+            write(ByteArray(4) { 0x2A })
+            // Corrupt second pair claiming length larger than remaining block
+            write(ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN).putLong(9999L).putInt(0xf05368c0.toInt()).array())
+            write(ByteArray(4) { 0x11 })
+        }.toByteArray()
+        val apk = buildSyntheticApkWithRawPairs(
+            entries = mapOf("AndroidManifest.xml" to "manifest".toByteArray()),
+            pairsBytes = pairsOut,
+        )
+
+        val schemes = ApkSignatureInspector.detectSchemes(apk)
+
+        assertFalse(schemes.hasV2, "Malformed signing block must not retain earlier parsed v2 ID")
+        assertFalse(schemes.hasV3, "Corrupt v3 pair must not be reported")
+    }
+
+    @Test
+    fun rejectsSigningBlockWithTrailingBytes() {
+        val pairsOut = ByteArrayOutputStream().apply {
+            // Valid v2 pair followed by 4 stray trailing bytes (< 12-byte pair header)
+            write(ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN).putLong(8L).putInt(0x7109871a).array())
+            write(ByteArray(4) { 0x2A })
+            write(ByteArray(4) { 0x7F })
+        }.toByteArray()
+        val apk = buildSyntheticApkWithRawPairs(
+            entries = mapOf("AndroidManifest.xml" to "manifest".toByteArray()),
+            pairsBytes = pairsOut,
+        )
+
+        val schemes = ApkSignatureInspector.detectSchemes(apk)
+
+        assertFalse(schemes.hasV2, "Signing block with unparsed trailing bytes must be rejected")
+    }
+
     private fun buildSyntheticApk(entries: Map<String, ByteArray>, blockIds: List<Int>): File {
+        val pairsOut = ByteArrayOutputStream()
+        for (id in blockIds) {
+            val payload = ByteArray(4) { 0x2A }
+            val pairLen = 4L + payload.size
+            val hdr = ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN)
+                .putLong(pairLen)
+                .putInt(id)
+                .array()
+            pairsOut.write(hdr)
+            pairsOut.write(payload)
+        }
+        return buildSyntheticApkWithRawPairs(entries, pairsOut.toByteArray())
+    }
+
+    private fun buildSyntheticApkWithRawPairs(entries: Map<String, ByteArray>, pairsBytes: ByteArray): File {
         val rawZip = ByteArrayOutputStream().apply {
             ZipOutputStream(this).use { zos ->
                 entries.forEach { (name, data) ->
@@ -82,18 +136,6 @@ class ApkSignatureInspectorTest {
 
         // Build APK Signing Block per AOSP spec:
         // [uint64 size][pairs...][uint64 size][16-byte "APK Sig Block 42"]
-        val pairsOut = ByteArrayOutputStream()
-        for (id in blockIds) {
-            val payload = ByteArray(4) { 0x2A }
-            val pairLen = 4L + payload.size
-            val hdr = ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN)
-                .putLong(pairLen)
-                .putInt(id)
-                .array()
-            pairsOut.write(hdr)
-            pairsOut.write(payload)
-        }
-        val pairsBytes = pairsOut.toByteArray()
         val blockSizeField = pairsBytes.size.toLong() + 8L + 16L
         val sigBlock = ByteArrayOutputStream().apply {
             write(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(blockSizeField).array())
