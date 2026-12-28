@@ -769,6 +769,14 @@ private fun ApkSignerCard(
             )
         }
 
+        if (!isUnverified) {
+            Text(
+                text = "Scheme pills reflect detected signing blocks; certificates were verified by Android PackageManager. Use apksigner verify for full per-scheme audits.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
         CertificateDetailsSection(
