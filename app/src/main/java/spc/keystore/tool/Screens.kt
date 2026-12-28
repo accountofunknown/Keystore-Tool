@@ -142,7 +142,6 @@ fun App(vm: MainViewModel = viewModel(), darkTheme: Boolean = false) {
 
     val activeResult = vm.result
     val showingResult = !showAbout && vm.showResultScreen && activeResult != null
-    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     BackHandler(enabled = showAbout || showingResult) {
         if (showAbout) {
@@ -176,11 +175,14 @@ fun App(vm: MainViewModel = viewModel(), darkTheme: Boolean = false) {
             }
         },
         bottomBar = {
-            if (!showAbout && !showingResult && !imeVisible) {
-                KeystoreBottomBar(
-                    selected = vm.screen,
-                    onSelect = { vm.screen = it },
-                )
+            if (!showAbout && !showingResult) {
+                val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+                if (!imeVisible) {
+                    KeystoreBottomBar(
+                        selected = vm.screen,
+                        onSelect = { vm.screen = it },
+                    )
+                }
             }
         },
     ) { padding ->
@@ -567,7 +569,7 @@ private fun GenerateScreen(
         )
     }
 
-    val hasOptionalError = listOf("orgUnit", "locality", "state", "validityDays").any { vm.errors.containsKey(it) }
+    val hasOptionalError = OPTIONAL_FORM_FIELDS.any { vm.errors.containsKey(it) }
     val optionalExpanded = showOptionalFields || hasOptionalError
     val chevronRotation by animateFloatAsState(if (optionalExpanded) 180f else 0f, label = "chevron")
 
@@ -945,7 +947,7 @@ private fun GenerateScreen(
                     modifier = Modifier.padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    listOf(2048, 3072, 4096).forEach { size ->
+                    RSA_KEY_SIZES.forEach { size ->
                         val active = vm.keySize == size
                         Surface(
                             shape = RoundedCornerShape(10.dp),
@@ -1398,14 +1400,7 @@ private fun KeyReadyScreen(
 
             OutlinedButton(
                 onClick = {
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, r.certificateInfo)
-                    }
-                    val shared = runCatching {
-                        ctx.startActivity(Intent.createChooser(send, "Share certificate info"))
-                    }.isSuccess
-                    if (!shared) showMessage("No app found to share")
+                    sharePlainText(ctx, r.certificateInfo, "Share certificate info", showMessage)
                 },
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
@@ -1812,7 +1807,14 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .clickable(role = Role.Button) {
-                            copyToClipboard(ctx, "Keystore Base64", b64, sensitive = true, showMessage = showMessage, alwaysNotifyMessage = "Keystore Base64 copied — contains your encrypted private key; treat as a secret")
+                            copyToClipboard(
+                                ctx = ctx,
+                                label = "Keystore Base64",
+                                text = b64,
+                                sensitive = true,
+                                showMessage = showMessage,
+                                alwaysNotifyMessage = "Keystore Base64 copied — contains your encrypted private key; treat as a secret",
+                            )
                         },
                 ) {
                     Row(
@@ -1900,12 +1902,6 @@ private fun EntryCard(
 ) {
     val ctx = LocalContext.current
     val semantics = LocalKeystoreToolColors.current
-    val now = remember(e) { Date() }
-    val expired = e.notAfter.before(now)
-    val notYetValid = e.notBefore.after(now)
-    val invalidDate = expired || notYetValid
-    val daysLeft = ((e.notAfter.time - now.time) / 86_400_000L).coerceAtLeast(0L)
-    val daysFormatted = remember(daysLeft) { NumberFormat.getIntegerInstance(Locale.US).format(daysLeft) }
 
     CardShell {
         Row(
@@ -1919,17 +1915,7 @@ private fun EntryCard(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
-            StatusPill(
-                text = when {
-                    expired -> "EXPIRED"
-                    notYetValid -> "Not yet valid"
-                    daysLeft == 0L -> "Valid · <1d"
-                    else -> "Valid · ${daysFormatted}d"
-                },
-                container = if (invalidDate) MaterialTheme.colorScheme.errorContainer else semantics.successContainer,
-                content = if (invalidDate) MaterialTheme.colorScheme.onErrorContainer else semantics.onSuccessContainer,
-                iconRes = if (invalidDate) null else R.drawable.ic_check_circle,
-            )
+            CertificateValidityPill(notBefore = e.notBefore, notAfter = e.notAfter)
         }
 
         // MAC + Key Size Pills
@@ -1972,44 +1958,12 @@ private fun EntryCard(
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
-        // Issued / Expires 2-column row
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Issued", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(formatShortDate(e.notBefore), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Expires", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(formatShortDate(e.notAfter), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-            }
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = if (e.subject == e.issuer) "Subject & Issuer DN" else "Subject DN",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = e.subject,
-                fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (e.subject != e.issuer) {
-                Spacer(Modifier.height(4.dp))
-                Text("Issuer DN", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    text = e.issuer,
-                    fontFamily = FontFamily.Monospace,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
+        CertificateDetailsSection(
+            notBefore = e.notBefore,
+            notAfter = e.notAfter,
+            subject = e.subject,
+            issuer = e.issuer,
+        )
 
         FingerprintWell(
             label = "SHA-256 Fingerprint",
@@ -2051,14 +2005,7 @@ private fun EntryCard(
                         appendLine("SHA-256: ${e.sha256}")
                         appendLine("SHA-1: ${e.sha1}")
                     }
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, summary)
-                    }
-                    val shared = runCatching {
-                        ctx.startActivity(Intent.createChooser(send, "Share certificate info"))
-                    }.isSuccess
-                    if (!shared) showMessage("No app found to share")
+                    sharePlainText(ctx, summary, "Share certificate info", showMessage)
                 },
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.weight(1f).height(48.dp),
@@ -2360,6 +2307,78 @@ internal fun StatusPill(
 }
 
 @Composable
+internal fun CertificateValidityPill(
+    notBefore: Date,
+    notAfter: Date,
+) {
+    val semantics = LocalKeystoreToolColors.current
+    val now = remember(notBefore, notAfter) { Date() }
+    val expired = notAfter.before(now)
+    val notYetValid = notBefore.after(now)
+    val invalidDate = expired || notYetValid
+    val daysLeft = ((notAfter.time - now.time) / 86_400_000L).coerceAtLeast(0L)
+    val daysFormatted = remember(daysLeft) { NumberFormat.getIntegerInstance(Locale.US).format(daysLeft) }
+
+    StatusPill(
+        text = when {
+            expired -> "EXPIRED"
+            notYetValid -> "Not yet valid"
+            daysLeft == 0L -> "Valid · <1d"
+            else -> "Valid · ${daysFormatted}d"
+        },
+        container = if (invalidDate) MaterialTheme.colorScheme.errorContainer else semantics.successContainer,
+        content = if (invalidDate) MaterialTheme.colorScheme.onErrorContainer else semantics.onSuccessContainer,
+        iconRes = if (invalidDate) null else R.drawable.ic_check_circle,
+    )
+}
+
+@Composable
+internal fun CertificateDetailsSection(
+    notBefore: Date,
+    notAfter: Date,
+    subject: String,
+    issuer: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Issued", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(formatShortDate(notBefore), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Expires", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(formatShortDate(notAfter), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = if (subject == issuer) "Subject & Issuer DN" else "Subject DN",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = subject,
+            fontFamily = FontFamily.Monospace,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (subject != issuer) {
+            Spacer(Modifier.height(4.dp))
+            Text("Issuer DN", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = issuer,
+                fontFamily = FontFamily.Monospace,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
+}
+
+@Composable
 internal fun ErrorBanner(title: String, message: String) {
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -2601,11 +2620,42 @@ private val PLAY_MIN_EXPIRY: Long = GregorianCalendar(TimeZone.getTimeZone("UTC"
     set(2033, Calendar.OCTOBER, 22)
 }.timeInMillis
 
-internal fun formatDate(d: Date): String =
-    SimpleDateFormat("yyyy-MM-dd HH:mm 'UTC'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(d)
+private val OPTIONAL_FORM_FIELDS = setOf("orgUnit", "locality", "state", "validityDays")
+private val RSA_KEY_SIZES = listOf(2048, 3072, 4096)
 
-internal fun formatShortDate(d: Date): String =
-    SimpleDateFormat("MMM dd, yyyy", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(d)
+private val UTC_FULL_DATE_FORMAT = object : ThreadLocal<SimpleDateFormat>() {
+    override fun initialValue(): SimpleDateFormat =
+        SimpleDateFormat("yyyy-MM-dd HH:mm 'UTC'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+}
+
+private val UTC_SHORT_DATE_FORMAT = object : ThreadLocal<SimpleDateFormat>() {
+    override fun initialValue(): SimpleDateFormat =
+        SimpleDateFormat("MMM dd, yyyy", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+}
+
+internal fun formatDate(d: Date): String = UTC_FULL_DATE_FORMAT.get()!!.format(d)
+
+internal fun formatShortDate(d: Date): String = UTC_SHORT_DATE_FORMAT.get()!!.format(d)
+
+internal fun sharePlainText(
+    ctx: Context,
+    text: String,
+    chooserTitle: String,
+    showMessage: (String) -> Unit,
+) {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    val shared = runCatching {
+        ctx.startActivity(Intent.createChooser(send, chooserTitle))
+    }.isSuccess
+    if (!shared) showMessage("No app found to share")
+}
 
 internal fun formatFileSize(bytes: Long): String = when {
     bytes >= 1_048_576L -> String.format(Locale.US, "%.1f MB", bytes / 1_048_576.0)

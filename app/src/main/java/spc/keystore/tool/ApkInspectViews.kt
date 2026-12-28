@@ -3,7 +3,6 @@
 
 package spc.keystore.tool
 
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -64,9 +63,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.text.NumberFormat
-import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import spc.keystore.tool.engine.BundleWriter
@@ -700,12 +696,6 @@ private fun ApkSignerCard(
 ) {
     val ctx = LocalContext.current
     val semantics = LocalKeystoreToolColors.current
-    val now = remember(signer) { Date() }
-    val expired = signer.notAfter.before(now)
-    val notYetValid = signer.notBefore.after(now)
-    val invalidDate = expired || notYetValid
-    val daysLeft = ((signer.notAfter.time - now.time) / 86_400_000L).coerceAtLeast(0L)
-    val daysFormatted = remember(daysLeft) { NumberFormat.getIntegerInstance(Locale.US).format(daysLeft) }
 
     CardShell {
         Row(
@@ -740,17 +730,7 @@ private fun ApkSignerCard(
                     iconRes = R.drawable.ic_history,
                 )
             } else {
-                StatusPill(
-                    text = when {
-                        expired -> "EXPIRED"
-                        notYetValid -> "Not yet valid"
-                        daysLeft == 0L -> "Valid · <1d"
-                        else -> "Valid · ${daysFormatted}d"
-                    },
-                    container = if (invalidDate) MaterialTheme.colorScheme.errorContainer else semantics.successContainer,
-                    content = if (invalidDate) MaterialTheme.colorScheme.onErrorContainer else semantics.onSuccessContainer,
-                    iconRes = if (invalidDate) null else R.drawable.ic_check_circle,
-                )
+                CertificateValidityPill(notBefore = signer.notBefore, notAfter = signer.notAfter)
             }
         }
 
@@ -791,45 +771,12 @@ private fun ApkSignerCard(
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
-        // Issued / Expires
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Issued", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(formatShortDate(signer.notBefore), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Expires", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(formatShortDate(signer.notAfter), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-            }
-        }
-
-        // Subject & Issuer DN
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = if (signer.subject == signer.issuer) "Subject & Issuer DN" else "Subject DN",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = signer.subject,
-                fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (signer.subject != signer.issuer) {
-                Spacer(Modifier.height(4.dp))
-                Text("Issuer DN", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    text = signer.issuer,
-                    fontFamily = FontFamily.Monospace,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
+        CertificateDetailsSection(
+            notBefore = signer.notBefore,
+            notAfter = signer.notAfter,
+            subject = signer.subject,
+            issuer = signer.issuer,
+        )
 
         FingerprintWell(
             label = "SHA-256 Fingerprint",
@@ -883,14 +830,7 @@ private fun ApkSignerCard(
                         appendLine("SHA-256: ${signer.sha256}")
                         appendLine("SHA-1: ${signer.sha1}")
                     }
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, summary)
-                    }
-                    val shared = runCatching {
-                        ctx.startActivity(Intent.createChooser(send, "Share signer certificate info"))
-                    }.isSuccess
-                    if (!shared) showMessage("No app found to share")
+                    sharePlainText(ctx, summary, "Share signer certificate info", showMessage)
                 },
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier

@@ -12,7 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.ViewModelProvider
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -22,12 +22,10 @@ class MainActivity : ComponentActivity() {
         if (!BuildConfig.ALLOW_SCREENSHOTS) {
             window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         }
+        val vm = ViewModelProvider(this)[MainViewModel::class.java]
+        vm.loadThemePreference(this)
         enableEdgeToEdge()
         setContent {
-            val vm: MainViewModel = viewModel()
-            LaunchedEffect(Unit) {
-                vm.loadThemePreference(this@MainActivity)
-            }
             val systemDark = isSystemInDarkTheme()
             val darkTheme = when (vm.themeMode) {
                 ThemeMode.SYSTEM -> systemDark
