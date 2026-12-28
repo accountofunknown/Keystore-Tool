@@ -25,6 +25,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val vm: MainViewModel = viewModel()
+            LaunchedEffect(Unit) {
+                vm.loadThemePreference(this@MainActivity)
+            }
             val systemDark = isSystemInDarkTheme()
             val darkTheme = when (vm.themeMode) {
                 ThemeMode.SYSTEM -> systemDark

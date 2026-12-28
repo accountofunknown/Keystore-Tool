@@ -14,7 +14,7 @@ Plain Java with zero Android dependencies, strictly constrained to **Android API
 ## Run Locally
 
 ```bash
-scripts/build-and-test.sh     # Compiles engine, runs Android API 24 guard + 21 JUnit test methods
+scripts/build-and-test.sh     # Compiles engine, runs Android API 24 guard + 24 JUnit tests
 scripts/verify-compat.sh      # Verifies interoperability with keytool 8/11/17/21, jarsigner, apksigner, openssl
 ```
 
@@ -22,5 +22,5 @@ scripts/verify-compat.sh      # Verifies interoperability with keytool 8/11/17/2
 
 - `KeystoreEngine.generate()` is CPU-heavy (especially RSA-4096): always call off the main thread.
 - Uses Bouncy Castle `jdk18on` artifacts with explicit R8 keep rules in `app/proguard-rules.pro`.
-- Wipe secrets with `Result.wipe()` when clearing or leaving; the app pairs this with `FLAG_SECURE`, `allowBackup="false"`, zero permissions, and SAF (`ACTION_CREATE_DOCUMENT` / `ACTION_OPEN_DOCUMENT`).
+- Wipe secrets with `Result.wipe()` when clearing or leaving; the app pairs this with `FLAG_SECURE`, `allowBackup="false"`, zero network or storage permissions, and SAF (`ACTION_CREATE_DOCUMENT` / `ACTION_OPEN_DOCUMENT`).
 - The JDK lowercases PKCS12 aliases on lookup (`MyRelease` is listed as `myrelease`); lookups are case-insensitive.

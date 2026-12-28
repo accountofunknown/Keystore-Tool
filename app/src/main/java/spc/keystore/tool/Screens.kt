@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -126,6 +127,7 @@ private enum class ResultSnippetTab(val label: String) {
 
 @Composable
 fun App(vm: MainViewModel = viewModel(), darkTheme: Boolean = false) {
+    val ctx = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var showAbout by rememberSaveable { mutableStateOf(false) }
@@ -159,7 +161,7 @@ fun App(vm: MainViewModel = viewModel(), darkTheme: Boolean = false) {
                 showAbout -> AboutTopBar(onBack = { showAbout = false })
                 showingResult -> KeyReadyTopBar(
                     onBack = { vm.showResultScreen = false },
-                    hasSavedKeystore = vm.hasSavedKeystore,
+                    safeToDiscard = vm.safeToDiscard,
                     onWipeConfirmed = {
                         vm.clearResult()
                         showMessage("Key wiped from memory")
@@ -167,7 +169,7 @@ fun App(vm: MainViewModel = viewModel(), darkTheme: Boolean = false) {
                 )
                 else -> MainTopBar(
                     darkTheme = darkTheme,
-                    onToggleTheme = { vm.toggleTheme(darkTheme) },
+                    onToggleTheme = { vm.toggleTheme(ctx, darkTheme) },
                     onShowAbout = { showAbout = true },
                 )
             }
@@ -191,8 +193,8 @@ fun App(vm: MainViewModel = viewModel(), darkTheme: Boolean = false) {
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 640.dp),
+                    .widthIn(max = 640.dp)
+                    .fillMaxSize(),
             ) {
                 when {
                     showAbout -> AboutScreen(showMessage = showMessage)
@@ -239,7 +241,7 @@ private fun MainTopBar(
                     Image(
                         painter = painterResource(R.drawable.ic_brand_logo),
                         contentDescription = "Keystore Tool logo",
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(44.dp),
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
@@ -284,7 +286,7 @@ private fun MainTopBar(
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(44.dp),
                     ) {
                         IconButton(onClick = onToggleTheme) {
                             Icon(
@@ -300,7 +302,7 @@ private fun MainTopBar(
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(44.dp),
                     ) {
                         IconButton(onClick = onShowAbout) {
                             Icon(
@@ -321,7 +323,7 @@ private fun MainTopBar(
 @Composable
 private fun KeyReadyTopBar(
     onBack: () -> Unit,
-    hasSavedKeystore: Boolean,
+    safeToDiscard: Boolean,
     onWipeConfirmed: () -> Unit,
 ) {
     var confirmWipe by remember { mutableStateOf(false) }
@@ -329,9 +331,9 @@ private fun KeyReadyTopBar(
     if (confirmWipe) {
         AlertDialog(
             onDismissRequest = { confirmWipe = false },
-            title = { Text("Key not saved yet") },
+            title = { Text("Backup incomplete") },
             text = {
-                Text("This keystore exists only in memory and has not been saved as a .p12 or ZIP bundle. Wiping it will permanently destroy it.")
+                Text("Save the .p12 or ZIP bundle, and keep the password if it was auto-generated. Wiping now can make this key permanently unusable.")
             },
             confirmButton = {
                 TextButton(
@@ -366,7 +368,7 @@ private fun KeyReadyTopBar(
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(44.dp),
                     ) {
                         IconButton(onClick = onBack) {
                             Icon(
@@ -389,13 +391,14 @@ private fun KeyReadyTopBar(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.errorContainer,
                     modifier = Modifier
+                        .heightIn(min = 36.dp)
                         .clip(CircleShape)
                         .clickable {
-                            if (hasSavedKeystore) onWipeConfirmed() else confirmWipe = true
+                            if (safeToDiscard) onWipeConfirmed() else confirmWipe = true
                         },
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -434,7 +437,7 @@ private fun AboutTopBar(onBack: () -> Unit) {
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.size(40.dp),
+                    modifier = Modifier.size(44.dp),
                 ) {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -538,7 +541,8 @@ private fun BottomNavItem(
         color = bg,
         modifier = modifier
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .semantics { this.selected = selected }
+            .clickable(role = Role.Tab, onClick = onClick),
     ) {
         Column(
             modifier = Modifier.padding(vertical = 8.dp),
@@ -570,6 +574,18 @@ private fun GenerateScreen(
     val scrollState = rememberScrollState()
     val focusManager = LocalFocusManager.current
     var showOptionalFields by rememberSaveable { mutableStateOf(false) }
+    var confirmReplace by remember { mutableStateOf(false) }
+    if (confirmReplace) {
+        AlertDialog(
+            onDismissRequest = { confirmReplace = false },
+            title = { Text("Replace unsaved key?") },
+            text = { Text("The key in memory is not fully backed up. Generating a new one destroys it.") },
+            confirmButton = {
+                TextButton(onClick = { confirmReplace = false; vm.generate() }) { Text("Replace") }
+            },
+            dismissButton = { TextButton(onClick = { confirmReplace = false }) { Text("Cancel") } },
+        )
+    }
 
     val hasOptionalError = listOf("orgUnit", "locality", "state", "validityDays").any { vm.errors.containsKey(it) }
     val optionalExpanded = showOptionalFields || hasOptionalError
@@ -602,9 +618,17 @@ private fun GenerateScreen(
 
         // Active in-memory key quick return banner
         vm.result?.let { active ->
+            val fullyBackedUp = vm.safeToDiscard
+            val bannerBg = if (fullyBackedUp) semantics.successContainer else semantics.warningContainer
+            val bannerFg = if (fullyBackedUp) semantics.onSuccessContainer else semantics.onWarningContainer
+            val bannerSub = when {
+                fullyBackedUp -> "Saved · Tap to open export options"
+                vm.hasSavedKeystore -> "Keystore saved · Tap to keep auto-generated password"
+                else -> "Not saved yet · Tap to export or wipe"
+            }
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = if (vm.hasSavedKeystore) semantics.successContainer else semantics.warningContainer,
+                color = bannerBg,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
@@ -616,21 +640,21 @@ private fun GenerateScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Icon(
-                        painter = painterResource(if (vm.hasSavedKeystore) R.drawable.ic_check_circle else R.drawable.ic_memory),
+                        painter = painterResource(if (fullyBackedUp) R.drawable.ic_check_circle else R.drawable.ic_memory),
                         contentDescription = null,
-                        tint = if (vm.hasSavedKeystore) semantics.successAccent else semantics.onWarningContainer,
+                        tint = if (fullyBackedUp) semantics.successAccent else semantics.onWarningContainer,
                         modifier = Modifier.size(18.dp),
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Active key in memory: ${active.alias}",
                             style = MaterialTheme.typography.titleSmall,
-                            color = if (vm.hasSavedKeystore) semantics.onSuccessContainer else semantics.onWarningContainer,
+                            color = bannerFg,
                         )
                         Text(
-                            text = if (vm.hasSavedKeystore) "Saved · Tap to open export options" else "Not saved yet · Tap to export or wipe",
+                            text = bannerSub,
                             style = MaterialTheme.typography.bodySmall,
-                            color = (if (vm.hasSavedKeystore) semantics.onSuccessContainer else semantics.onWarningContainer).copy(alpha = 0.85f),
+                            color = bannerFg.copy(alpha = 0.85f),
                         )
                     }
                 }
@@ -650,15 +674,21 @@ private fun GenerateScreen(
                     shape = CircleShape,
                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
                     modifier = Modifier
+                        .heightIn(min = 36.dp)
                         .clip(CircleShape)
-                        .clickable(enabled = !vm.generating) { vm.applyPreset(preset) },
+                        .semantics { this.selected = selected }
+                        .clickable(enabled = !vm.generating, role = Role.Tab) { vm.applyPreset(preset) },
                 ) {
-                    Text(
-                        text = preset.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    )
+                    ) {
+                        Text(
+                            text = preset.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -724,9 +754,9 @@ private fun GenerateScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .clickable(enabled = !vm.generating) { vm.password = ""; vm.clearFieldError("password") }
-                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
                         )
                     }
                 }
@@ -832,9 +862,10 @@ private fun GenerateScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .clickable { showOptionalFields = !optionalExpanded }
-                    .padding(vertical = 6.dp),
+                    .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -939,7 +970,8 @@ private fun GenerateScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(10.dp))
-                                .clickable(enabled = !vm.generating) { vm.keySize = size; vm.selectedPreset = null },
+                                .semantics { selected = active }
+                                .clickable(enabled = !vm.generating, role = Role.Tab) { vm.keySize = size; vm.selectedPreset = null },
                         ) {
                             Box(
                                 modifier = Modifier.padding(vertical = 10.dp),
@@ -976,7 +1008,9 @@ private fun GenerateScreen(
         Button(
             onClick = {
                 focusManager.clearFocus()
-                vm.generate()
+                if (vm.validateForm()) {
+                    if (vm.result != null && !vm.safeToDiscard) confirmReplace = true else vm.generate()
+                }
             },
             enabled = !vm.generating,
             shape = RoundedCornerShape(14.dp),
@@ -1043,7 +1077,7 @@ private fun KeyReadyScreen(
     val zipLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         val includePw = vm.includePasswordInZip
         if (uri != null) {
-            saveToAsync(scope, ctx, uri, showMessage, "Saved $zipName", { vm.savedZip = true }) {
+            saveToAsync(scope, ctx, uri, showMessage, "Saved $zipName", { vm.savedZip = true; if (includePw) vm.passwordBackedUp = true }) {
                 BundleWriter.writeZip(r, includePw, it)
             }
         }
@@ -1057,7 +1091,7 @@ private fun KeyReadyScreen(
     }
     val pwLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri != null) {
-            saveToAsync(scope, ctx, uri, showMessage, "Saved $pwName", { vm.savedPassword = true }) { out ->
+            saveToAsync(scope, ctx, uri, showMessage, "Saved $pwName", { vm.savedPassword = true; vm.passwordBackedUp = true }) { out ->
                 val b = r.passwordUtf8()
                 try {
                     out.write(b)
@@ -1086,9 +1120,26 @@ private fun KeyReadyScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Memory / Save Status Banner
+        val fullyBackedUp = vm.safeToDiscard
+        val statusBg = if (fullyBackedUp) semantics.successContainer else semantics.warningContainer
+        val statusFg = if (fullyBackedUp) semantics.onSuccessContainer else semantics.onWarningContainer
+        val statusTitle = when {
+            fullyBackedUp -> when {
+                vm.savedP12 && vm.savedZip -> "Saved (.p12 & ZIP)"
+                vm.savedP12 -> "Saved .p12 keystore"
+                else -> "Saved ZIP bundle"
+            }
+            vm.hasSavedKeystore -> "Keystore saved · Password not backed up"
+            else -> "In memory only · Not yet saved"
+        }
+        val statusSubtitle = when {
+            fullyBackedUp -> "Store the keystore and its password in separate places."
+            vm.hasSavedKeystore -> "Copy or save the auto-generated password before wiping."
+            else -> "Export your .p12 or ZIP bundle before wiping."
+        }
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = if (vm.hasSavedKeystore) semantics.successContainer else semantics.warningContainer,
+            color = statusBg,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
@@ -1097,29 +1148,21 @@ private fun KeyReadyScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(
-                    painter = painterResource(if (vm.hasSavedKeystore) R.drawable.ic_check_circle else R.drawable.ic_memory),
+                    painter = painterResource(if (fullyBackedUp) R.drawable.ic_check_circle else R.drawable.ic_memory),
                     contentDescription = null,
-                    tint = if (vm.hasSavedKeystore) semantics.successAccent else semantics.onWarningContainer,
+                    tint = if (fullyBackedUp) semantics.successAccent else semantics.onWarningContainer,
                     modifier = Modifier.size(20.dp),
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (vm.hasSavedKeystore) {
-                            if (vm.savedP12 && vm.savedZip) "Saved (.p12 & ZIP)" else if (vm.savedP12) "Saved .p12 keystore" else "Saved ZIP bundle"
-                        } else {
-                            "In memory only · Not yet saved"
-                        },
+                        text = statusTitle,
                         style = MaterialTheme.typography.titleSmall,
-                        color = if (vm.hasSavedKeystore) semantics.onSuccessContainer else semantics.onWarningContainer,
+                        color = statusFg,
                     )
                     Text(
-                        text = if (vm.hasSavedKeystore) {
-                            "Store the keystore and its password in separate places."
-                        } else {
-                            "Export your .p12 or ZIP bundle before wiping."
-                        },
+                        text = statusSubtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = (if (vm.hasSavedKeystore) semantics.onSuccessContainer else semantics.onWarningContainer).copy(alpha = 0.9f),
+                        color = statusFg.copy(alpha = 0.9f),
                     )
                 }
             }
@@ -1210,10 +1253,7 @@ private fun KeyReadyScreen(
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { vm.includePasswordInZip = !vm.includePasswordInZip },
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
                     modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
@@ -1257,6 +1297,7 @@ private fun KeyReadyScreen(
                             val pw = r.passwordCopy()
                             try {
                                 copyToClipboard(ctx, "Password", String(pw), sensitive = true, showMessage = showMessage)
+                                vm.passwordBackedUp = true
                             } finally {
                                 pw.fill('\u0000')
                             }
@@ -1423,6 +1464,7 @@ private fun KeyReadyScreen(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         modifier = Modifier
+                            .heightIn(min = 36.dp)
                             .clip(CircleShape)
                             .clickable {
                                 val label = if (activeTab == ResultSnippetTab.BASE64) "Keystore Base64" else "Gradle / CI config"
@@ -1473,7 +1515,8 @@ private fun KeyReadyScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable { activeTab = tab },
+                                .semantics { selected = active }
+                                .clickable(role = Role.Tab) { activeTab = tab },
                         ) {
                             Box(
                                 modifier = Modifier.padding(vertical = 8.dp),
@@ -1585,7 +1628,7 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
                     val (name, bytes) = withContext(Dispatchers.IO) {
                         val b = ctx.contentResolver.openInputStream(uri)?.use { readLimited(it, 2_000_000) }
                             ?: throw IOException("Cannot open the chosen file")
-                        displayName(ctx, uri) to b
+                        queryDisplayNameAndSize(ctx, uri).first to b
                     }
                     vm.loadKeystoreFile(name, bytes)
                 } catch (e: Exception) {
@@ -1618,7 +1661,7 @@ private fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = "Verify keystore certificates, APK files, and installed app signatures. Private keys are never displayed.",
+                text = "Inspect keystore certificates, APK signing schemes, and installed app signatures. Private keys are never displayed.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -2386,9 +2429,10 @@ internal fun FingerprintWell(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
+                        .heightIn(min = 36.dp)
+                        .clip(RoundedCornerShape(8.dp))
                         .clickable(onClick = onCopy)
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_copy),
@@ -2614,12 +2658,6 @@ internal fun copyToClipboard(
         showMessage("$label copied")
     }
 }
-
-private fun displayName(ctx: Context, uri: Uri): String? = runCatching {
-    ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-        if (c.moveToFirst()) c.getString(0) else null
-    }
-}.getOrNull()
 
 internal fun queryDisplayNameAndSize(ctx: Context, uri: Uri): Pair<String?, Long?> = runCatching {
     ctx.contentResolver.query(

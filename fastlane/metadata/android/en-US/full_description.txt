@@ -10,7 +10,7 @@ Generate Keystores:
 Inspect Keystores, APKs & Installed Apps:
 - Keystore (.p12 / .pfx): Opens any keystore via Storage Access Framework (SAF), showing alias details, Subject/Issuer DN, validity status, SHA-256 / SHA-1 fingerprints, and outer PKCS12 MAC strength (SHA-256/384/512 vs. legacy SHA-1).
 - APK File (.apk): Inspects APK Signature Schemes v1 (JAR), v2, v3, and v3.1, package metadata, v3/v3.1 key rotation lineage, X.509 certificates, fingerprints, and PEM export without storage permissions.
-- Installed App: Search and filter (User Apps, System, All) installed Android apps on-device to verify their signing certificates and rotation history.
+- Installed App: Search and filter (User Apps, System, All) installed Android apps on-device to inspect their signing certificates and rotation history.
 - Never displays private keys.
 
 Security & Privacy:

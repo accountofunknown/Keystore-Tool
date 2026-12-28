@@ -62,7 +62,7 @@ public final class KeystoreInspector {
             this.usesModernMac = usesModernMac;
             this.subject = c.getSubjectX500Principal().getName(X500Principal.RFC2253);
             this.issuer = c.getIssuerX500Principal().getName(X500Principal.RFC2253);
-            this.serialHex = c.getSerialNumber().toString(16);
+            this.serialHex = c.getSerialNumber().toString(16).toUpperCase(java.util.Locale.ROOT);
             this.sigAlgorithm = c.getSigAlgName();
             PublicKey pk = c.getPublicKey();
             this.keyDescription = pk instanceof RSAPublicKey

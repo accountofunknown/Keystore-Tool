@@ -54,7 +54,7 @@ data class ApkSignSchemes(
             if (hasV3) add("v3")
             if (hasV31) add("v3.1")
         }
-        return if (parts.isEmpty()) "Verified" else "Scheme ${parts.joinToString(" + ")}"
+        return if (parts.isEmpty()) "Scheme unknown" else "Scheme ${parts.joinToString(" + ")}"
     }
 }
 
@@ -440,7 +440,7 @@ object ApkSignatureInspector {
                 val bb = ByteBuffer.wrap(pairHeader).order(ByteOrder.LITTLE_ENDIAN)
                 val pairLen = bb.long
                 val id = bb.int
-                if (pairLen < 4 || pos + 8 + pairLen > pairsEnd) break
+                if (pairLen < 4 || pairLen > pairsEnd - pos - 8) break
                 ids.add(id)
                 pos += 8 + pairLen
             }
@@ -463,12 +463,14 @@ object ApkSignatureInspector {
                 ) {
                     val bytes = zf.getInputStream(e).use { readEntryBounded(it, MAX_SIGNATURE_ENTRY_BYTES) }
                         ?: continue
-                    val cms = CMSSignedData(bytes)
-                    @Suppress("UNCHECKED_CAST")
-                    val matches = cms.certificates.getMatches(null)
-                    for (holder in matches) {
-                        val cert = cf.generateCertificate(ByteArrayInputStream(holder.encoded)) as? X509Certificate
-                        if (cert != null) found.add(cert)
+                    runCatching {
+                        val cms = CMSSignedData(bytes)
+                        @Suppress("UNCHECKED_CAST")
+                        val matches = cms.certificates.getMatches(null)
+                        for (holder in matches) {
+                            val cert = cf.generateCertificate(ByteArrayInputStream(holder.encoded)) as? X509Certificate
+                            if (cert != null) found.add(cert)
+                        }
                     }
                 }
             }

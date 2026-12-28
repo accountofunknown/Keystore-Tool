@@ -15,6 +15,7 @@ import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import spc.keystore.tool.engine.KeystoreEngine
@@ -76,6 +77,11 @@ class MainViewModel : ViewModel() {
     var savedZip by mutableStateOf(false)
     var savedPassword by mutableStateOf(false)
     var savedPem by mutableStateOf(false)
+    var passwordBackedUp by mutableStateOf(false)
+
+    /** Wiping is safe only if the keystore is saved and a generated password was also kept. */
+    val safeToDiscard: Boolean
+        get() = hasSavedKeystore && (result?.passwordWasGenerated != true || passwordBackedUp)
 
     val hasSavedKeystore: Boolean
         get() = savedP12 || savedZip
@@ -110,12 +116,31 @@ class MainViewModel : ViewModel() {
     var inspectingInstalledApp by mutableStateOf(false)
     private var installedAppInspectJob: Job? = null
 
+    private var themePreferenceLoaded = false
+
+    fun loadThemePreference(ctx: Context) {
+        if (themePreferenceLoaded) return
+        themePreferenceLoaded = true
+        val saved = ctx.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_THEME_MODE, null)
+        if (saved != null) {
+            runCatching { ThemeMode.valueOf(saved) }.getOrNull()?.let { themeMode = it }
+        }
+    }
+
     fun clearFieldError(field: String) {
         if (errors.containsKey(field)) errors = errors - field
     }
 
-    fun toggleTheme(currentlyDark: Boolean) {
-        themeMode = if (currentlyDark) ThemeMode.LIGHT else ThemeMode.DARK
+    fun toggleTheme(ctx: Context, currentlyDark: Boolean) {
+        val next = if (currentlyDark) ThemeMode.LIGHT else ThemeMode.DARK
+        themeMode = next
+        ctx.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_THEME_MODE, next.name)
+            .apply()
     }
 
     fun applyPreset(preset: KeyPreset) {
@@ -149,14 +174,11 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    fun generate() {
-        if (generating) return
-        generateError = null
-
+    private fun buildValidatedRequest(): KeystoreEngine.Request? {
         val days = if (validity.isBlank()) 10000 else validity.trim().toIntOrNull()
         if (days == null) {
             errors = mapOf("validityDays" to "Validity must be a whole number of days")
-            return
+            return null
         }
         val r = KeystoreEngine.Request()
         r.alias = alias
@@ -169,15 +191,28 @@ class MainViewModel : ViewModel() {
         r.state = state
         r.validityDays = days
         r.keySize = keySize
-
-        try {
+        return try {
             KeystoreEngine.validate(r)
+            errors = emptyMap()
+            r
         } catch (e: ValidationException) {
             errors = mapOf(e.field to (e.message ?: "Invalid value"))
             r.password?.fill('\u0000')
-            return
+            null
         }
-        errors = emptyMap()
+    }
+
+    /** Validates form inputs and populates inline field errors without modifying any active key. */
+    fun validateForm(): Boolean {
+        val r = buildValidatedRequest() ?: return false
+        r.password?.fill('\u0000')
+        return true
+    }
+
+    fun generate() {
+        if (generating) return
+        generateError = null
+        val r = buildValidatedRequest() ?: return
         val chosenKeySize = r.keySize
         generatingKeySize = chosenKeySize
         generating = true
@@ -200,6 +235,7 @@ class MainViewModel : ViewModel() {
                 savedZip = false
                 savedPassword = false
                 savedPem = false
+                passwordBackedUp = false
                 password = "" // the result screen shows it; no reason to keep it in the form
                 showResultScreen = true
             } catch (e: Exception) {
@@ -222,12 +258,16 @@ class MainViewModel : ViewModel() {
         savedZip = false
         savedPassword = false
         savedPem = false
+        passwordBackedUp = false
     }
 
     // ---- Keystore Inspect
 
     fun loadKeystoreFile(name: String?, bytes: ByteArray) {
-        if (inspecting) return
+        if (inspecting) {
+            bytes.fill(0)
+            return
+        }
         inspectBytes?.fill(0)
         inspectFileName = name ?: "keystore"
         inspectFileSize = bytes.size.toLong()
@@ -313,7 +353,7 @@ class MainViewModel : ViewModel() {
                 apkError = e.message
                     ?: "No valid v1, v2, or v3 signing blocks were found in this archive, or the APK manifest digest is corrupted."
             } finally {
-                inspectingApk = false
+                if (isActive) inspectingApk = false
             }
         }
     }
@@ -375,7 +415,7 @@ class MainViewModel : ViewModel() {
             } catch (e: Exception) {
                 installedAppError = e.message ?: "Unable to inspect signing certificate for $packageName"
             } finally {
-                inspectingInstalledApp = false
+                if (isActive) inspectingInstalledApp = false
             }
         }
     }
@@ -388,5 +428,10 @@ class MainViewModel : ViewModel() {
         inspectBytes = null
         ApkSignatureInspector.clearIconCache()
         super.onCleared()
+    }
+
+    companion object {
+        private const val PREFS_NAME = "keystore_tool_prefs"
+        private const val KEY_THEME_MODE = "theme_mode"
     }
 }

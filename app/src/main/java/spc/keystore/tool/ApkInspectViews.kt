@@ -187,7 +187,7 @@ internal fun ApkFileInspectContent(
                 }
             }
 
-            ApkFeatureBullet("APK Signature Scheme v1 (JAR), v2, v3, and v3.1 verification")
+            ApkFeatureBullet("APK Signature Scheme v1 (JAR), v2, v3, and v3.1 detection")
             ApkFeatureBullet("Public X.509 signer certificate, validity dates, and key algorithm")
             ApkFeatureBullet("One-tap SHA-256 and SHA-1 fingerprint copy & .pem export")
         }
@@ -248,7 +248,7 @@ internal fun ApkFileInspectContent(
 
         if (activeError != null) {
             ErrorBanner(
-                title = "Unable to verify APK signature",
+                title = "Unable to read APK signature",
                 message = activeError,
             )
             Button(
@@ -410,16 +410,21 @@ internal fun InstalledAppInspectContent(
                         shape = CircleShape,
                         color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier
+                            .heightIn(min = 36.dp)
                             .clip(CircleShape)
                             .semantics { selected = isSelected }
                             .clickable(role = Role.Tab) { vm.appFilter = filter },
                     ) {
-                        Text(
-                            text = filter.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                text = filter.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
@@ -443,11 +448,11 @@ internal fun InstalledAppInspectContent(
                         MaterialTheme.colorScheme.primary
                     },
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(8.dp))
                         .clickable(enabled = !vm.loadingInstalledApps) {
                             vm.refreshInstalledApps(ctx)
                         }
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
                 )
             }
         }

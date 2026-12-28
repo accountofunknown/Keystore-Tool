@@ -59,6 +59,11 @@ class ApkSignatureInspectorTest {
         assertEquals("Scheme v2", schemes.primaryBadgeLabel())
     }
 
+    @Test
+    fun emptySchemesAreNotLabelledVerified() {
+        assertEquals("Scheme unknown", ApkSignSchemes().primaryBadgeLabel())
+    }
+
     private fun buildSyntheticApk(entries: Map<String, ByteArray>, blockIds: List<Int>): File {
         val rawZip = ByteArrayOutputStream().apply {
             ZipOutputStream(this).use { zos ->
