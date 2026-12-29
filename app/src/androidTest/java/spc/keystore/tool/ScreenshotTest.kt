@@ -6,8 +6,6 @@ package spc.keystore.tool
 import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -22,7 +20,8 @@ import spc.keystore.tool.engine.KeystoreEngine
 
 /**
  * Automated screenshot capture for F-Droid (fastlane/metadata/android/en-US/images/phoneScreenshots/)
- * and README.md. Captures all 5 screens in Light Mode (1.png–5.png) and Dark Mode (6.png–10.png).
+ * and README.md. Captures 4 core screens in Light Mode (1.png–4.png) and Dark Mode (5.png–8.png),
+ * matching F-Droid's 8-screenshot store listing limit.
  */
 @RunWith(AndroidJUnit4::class)
 class ScreenshotTest {
@@ -58,7 +57,7 @@ class ScreenshotTest {
             .orEmpty()
 
         try {
-            // --- Light Mode (1.png – 5.png) ---
+            // --- Light Mode (1.png – 4.png) ---
 
             // 1. Generate Screen (Light Mode)
             rule.runOnUiThread {
@@ -108,17 +107,12 @@ class ScreenshotTest {
             }
             settleAndSnap(outDir, "4.png")
 
-            // 5. About & Security Screen (Light Mode)
-            rule.onNodeWithContentDescription("About and Security").performClick()
-            settleAndSnap(outDir, "5.png")
+            // --- Dark Mode (5.png – 8.png) ---
 
-            // --- Dark Mode (6.png – 10.png) ---
-
-            // 6. Generate Screen (Dark Mode)
-            rule.onNodeWithContentDescription("Back").performClick()
+            // 5. Generate Screen (Dark Mode)
             rule.runOnUiThread {
                 vm.themeMode = ThemeMode.DARK
-                vm.result = null // keep 6.png clean like 1.png without wiping demoResult
+                vm.result = null // keep 5.png clean like 1.png without wiping demoResult
                 vm.showResultScreen = false
                 vm.screen = Screen.GENERATE
                 vm.applyPreset(KeyPreset.PLAY_STORE)
@@ -126,9 +120,9 @@ class ScreenshotTest {
                 vm.organization = "SPC Studio"
                 vm.country = "IN"
             }
-            settleAndSnap(outDir, "6.png")
+            settleAndSnap(outDir, "5.png")
 
-            // 7. Key Ready Screen (Dark Mode)
+            // 6. Key Ready Screen (Dark Mode)
             rule.runOnUiThread {
                 vm.result = demoResult
                 vm.resultKeySize = 2048
@@ -136,27 +130,23 @@ class ScreenshotTest {
                 vm.resultSubjectDn = demoDn
                 vm.showResultScreen = true
             }
-            settleAndSnap(outDir, "7.png")
+            settleAndSnap(outDir, "6.png")
 
-            // 8. Inspect Screen — Keystore Tab (Unlocked Demo Keystore, Dark Mode)
+            // 7. Inspect Screen — Keystore Tab (Unlocked Demo Keystore, Dark Mode)
             rule.runOnUiThread {
                 vm.showResultScreen = false
                 vm.screen = Screen.INSPECT
                 vm.inspectTab = InspectTab.KEYSTORE
             }
             assertTrue("Expected unlocked inspect entries for Dark Mode shot", vm.inspectEntries.isNotEmpty())
-            settleAndSnap(outDir, "8.png")
+            settleAndSnap(outDir, "7.png")
 
-            // 9. Inspect Screen — Installed App Signature Inspector (Dark Mode)
+            // 8. Inspect Screen — Installed App Signature Inspector (Dark Mode)
             rule.runOnUiThread {
                 vm.inspectTab = InspectTab.INSTALLED_APP
             }
             assertNotNull("Expected inspected installed app result for Dark Mode shot", vm.installedAppResult)
-            settleAndSnap(outDir, "9.png")
-
-            // 10. About & Security Screen (Dark Mode)
-            rule.onNodeWithContentDescription("About and Security").performClick()
-            settleAndSnap(outDir, "10.png")
+            settleAndSnap(outDir, "8.png")
         } finally {
             demoPw.fill('\u0000')
             demoP12.fill(0)

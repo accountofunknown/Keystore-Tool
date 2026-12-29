@@ -29,21 +29,19 @@
 ### Light Mode
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Generate Keystore (Light)" width="155" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Key Ready & Export Bundle (Light)" width="155" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Inspect Keystore (Light)" width="155" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="Inspect Installed App & APK Signatures (Light)" width="155" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="About & Security (Light)" width="155" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Generate Keystore (Light)" width="185" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" alt="Key Ready & Export Bundle (Light)" width="185" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Inspect Keystore (Light)" width="185" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="Inspect Installed App & APK Signatures (Light)" width="185" />
 </p>
 
 ### Dark Mode
 
 <p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="Generate Keystore (Dark)" width="155" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" alt="Key Ready & Export Bundle (Dark)" width="155" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" alt="Inspect Keystore (Dark)" width="155" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/9.png" alt="Inspect Installed App & APK Signatures (Dark)" width="155" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/10.png" alt="About & Security (Dark)" width="155" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" alt="Generate Keystore (Dark)" width="185" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" alt="Key Ready & Export Bundle (Dark)" width="185" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" alt="Inspect Keystore (Dark)" width="185" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" alt="Inspect Installed App & APK Signatures (Dark)" width="185" />
 </p>
 
 ## Features
@@ -80,7 +78,7 @@ Every export—including files inside the ZIP bundle—uses your sanitized key a
 - **CI-Enforced Offline Guarantee**: Every build runs `aapt2 dump permissions` and fails immediately if `INTERNET` is ever detected.
 - **No Cloud Backup Leakage**: Sets `android:allowBackup="false"`, `android:fullBackupContent="false"`, and excludes all backup/device-transfer domains.
 - **In-Memory Until Saved**: Generated keys and passwords live only in memory until you explicitly save them, with a one-tap wipe action.
-- **Reproducible-Friendly Builds**: Disables Google Play `dependenciesInfo` signing blocks in both APKs and bundles.
+- **Reproducible-Friendly Builds**: Disables Google Play `dependenciesInfo` and AGP `vcsInfo` blocks, enables deterministic archive ordering, and pins the Gradle wrapper SHA-256 checksum.
 
 ## Tech Stack
 
