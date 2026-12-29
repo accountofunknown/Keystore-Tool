@@ -574,7 +574,7 @@ private fun evaluatePasswordStrength(password: String): PasswordStrength {
     }
 }
 
-private val PLAY_MIN_EXPIRY: Long = GregorianCalendar(TimeZone.getTimeZone("UTC")).apply {
+internal val PLAY_MIN_EXPIRY: Long = GregorianCalendar(TimeZone.getTimeZone("UTC")).apply {
     clear()
     set(2033, Calendar.OCTOBER, 22)
 }.timeInMillis
