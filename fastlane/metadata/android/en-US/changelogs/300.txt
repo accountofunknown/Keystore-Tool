@@ -1,0 +1,4 @@
+- Copying auto-generated passwords no longer skips wipe confirmation; save the password file or ZIP first
+- Cleans up empty files if Android stops the app while the system file picker is open
+- Clarified APK scheme labels ("Schemes present") with apksigner note and unverified v1 fallback banner
+- Hardened F-Droid reproducible builds (disabled VCS info, deterministic archives, pinned Gradle wrapper SHA-256)

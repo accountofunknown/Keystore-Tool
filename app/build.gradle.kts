@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.bundling.AbstractArchiveTask
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -5,19 +7,6 @@ plugins {
 
 val bcVersion = "1.87"
 
-// Static release version defaults (deterministic for F-Droid and local builds; overridable via -P).
-val defaultVersionName = "0.0.2"
-val defaultVersionCode = 200
-
-val appVersionName: String = (
-    project.findProperty("versionName")?.toString()?.trim()?.removePrefix("v")
-        ?.takeIf { it.isNotEmpty() }
-        ?: defaultVersionName
-)
-val appVersionCode: Int = (
-    project.findProperty("versionCode")?.toString()?.toIntOrNull()
-        ?: defaultVersionCode
-).coerceAtLeast(1)
 val allowDebugScreenshots: Boolean =
     project.findProperty("allowDebugScreenshots")?.toString()?.toBoolean() == true
 
@@ -33,8 +22,8 @@ android {
         applicationId = "spc.keystore.tool"
         minSdk = 24
         targetSdk = 36
-        versionCode = appVersionCode
-        versionName = appVersionName
+        versionCode = 300
+        versionName = "0.0.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -55,7 +44,7 @@ android {
 
     buildTypes {
         debug {
-            versionNameSuffix = "-debug.$appVersionCode"
+            versionNameSuffix = "-debug"
             buildConfigField("boolean", "ALLOW_SCREENSHOTS", allowDebugScreenshots.toString())
         }
         release {
@@ -63,6 +52,8 @@ android {
             isMinifyEnabled = !project.hasProperty("noMinify")
             isShrinkResources = isMinifyEnabled
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Omit META-INF/version-control-info.textproto for F-Droid reproducible builds.
+            vcsInfo.include = false
             if (hasCiSigning) {
                 signingConfig = signingConfigs.getByName("ci")
             }
@@ -100,6 +91,11 @@ android {
         includeInApk = false
         includeInBundle = false
     }
+}
+
+tasks.withType<AbstractArchiveTask>().configureEach {
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
 }
 
 dependencies {
