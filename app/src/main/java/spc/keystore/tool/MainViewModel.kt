@@ -219,7 +219,14 @@ class MainViewModel : ViewModel() {
         val chosenValidityDays = r.validityDays
         viewModelScope.launch {
             try {
-                val res = withContext(Dispatchers.Default) { KeystoreEngine.generate(r) }
+                val res = withContext(Dispatchers.Default) {
+                    val generated = KeystoreEngine.generate(r)
+                    if (!isActive) {
+                        generated.wipe()
+                        throw CancellationException()
+                    }
+                    generated
+                }
                 result?.wipe()
                 result = res
                 resultKeySize = chosenKeySize
@@ -334,19 +341,26 @@ class MainViewModel : ViewModel() {
 
     // ---- APK File Inspect
 
-    fun inspectApkFile(ctx: Context, uri: Uri, name: String?, size: Long?) {
+    fun inspectApkFile(ctx: Context, uri: Uri, name: String? = null, size: Long? = null) {
         apkInspectJob?.cancel()
         val appCtx = ctx.applicationContext
-        val resolvedName = name ?: "selected.apk"
-        apkFileName = resolvedName
+        apkFileName = name ?: "selected.apk"
         apkFileSize = size
         apkResult = null
         apkError = null
         inspectingApk = true
         apkInspectJob = viewModelScope.launch {
             try {
+                val (resolvedName, resolvedSize) = if (name == null && size == null) {
+                    withContext(Dispatchers.IO) { queryDisplayNameAndSize(appCtx, uri) }
+                } else {
+                    name to size
+                }
+                val finalName = resolvedName ?: "selected.apk"
+                apkFileName = finalName
+                if (resolvedSize != null) apkFileSize = resolvedSize
                 val res = withContext(Dispatchers.IO) {
-                    ApkSignatureInspector.inspectApkFile(appCtx, uri, resolvedName)
+                    ApkSignatureInspector.inspectApkFile(appCtx, uri, finalName)
                 }
                 apkResult = res
                 if (apkFileSize == null && res.fileSizeBytes != null) {

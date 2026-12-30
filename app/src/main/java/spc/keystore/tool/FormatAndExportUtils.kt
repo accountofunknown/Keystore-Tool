@@ -15,14 +15,15 @@ import android.os.Looper
 import android.os.PersistableBundle
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.draw.clip
 import java.io.IOException
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -107,6 +108,8 @@ internal fun saveToAsync(
             }
             onSuccess()
             showMessage(successMessage)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             showMessage("Save failed: ${e.message ?: "Unknown error"}")
         }
@@ -148,6 +151,7 @@ internal fun copyToClipboard(
     pendingClipboardClear?.let { clipboardClearHandler.removeCallbacks(it) }
     pendingClipboardClear = null
     if (sensitive) {
+        val expectedHash = sha256Utf8(text)
         val clearTask = Runnable {
             runCatching {
                 val current = cm.primaryClip
@@ -156,7 +160,7 @@ internal fun copyToClipboard(
                 } else {
                     null
                 }
-                if (currentText == text) {
+                if (currentText != null && MessageDigest.isEqual(sha256Utf8(currentText), expectedHash)) {
                     if (Build.VERSION.SDK_INT >= 28) {
                         cm.clearPrimaryClip()
                     } else {
@@ -176,6 +180,9 @@ internal fun copyToClipboard(
         showMessage("$label copied")
     }
 }
+
+private fun sha256Utf8(text: String): ByteArray =
+    MessageDigest.getInstance("SHA-256").digest(text.toByteArray(StandardCharsets.UTF_8))
 
 internal fun queryDisplayNameAndSize(ctx: Context, uri: Uri): Pair<String?, Long?> = runCatching {
     ctx.contentResolver.query(

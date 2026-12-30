@@ -260,6 +260,15 @@ class KeystoreEngineTest {
         assertEquals(4096, ((RSAPublicKey) c.getPublicKey()).getModulus().bitLength());
     }
 
+    @Test
+    void sanitizeAliasHandlesEdgeCases() {
+        assertEquals("", BundleWriter.sanitizeAlias(null));
+        assertEquals("", BundleWriter.sanitizeAlias("   "));
+        assertEquals("", BundleWriter.sanitizeAlias("...---___"));
+        assertEquals("upload-release", BundleWriter.sanitizeAlias("  upload-release  "));
+        assertEquals("foo_bar", BundleWriter.sanitizeAlias("../foo/bar.."));
+    }
+
     // ------------------------------------------------------------ helpers
 
     private static Map<String, byte[]> unzip(KeystoreEngine.Result res, boolean withPassword) throws Exception {

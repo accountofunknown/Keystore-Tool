@@ -85,9 +85,11 @@ internal fun GenerateScreen(
     val optionalExpanded = showOptionalFields || hasOptionalError
     val chevronRotation by animateFloatAsState(if (optionalExpanded) 180f else 0f, label = "chevron")
 
-    val sanitizedAlias = BundleWriter.sanitizeAlias(vm.alias)
-    val previewFileName = if (sanitizedAlias.isNotEmpty()) "$sanitizedAlias.p12" else "release.p12"
-    val strength = evaluatePasswordStrength(vm.password)
+    val previewFileName = remember(vm.alias) {
+        val sanitized = BundleWriter.sanitizeAlias(vm.alias)
+        if (sanitized.isNotEmpty()) "$sanitized.p12" else "release.p12"
+    }
+    val strength = remember(vm.password) { evaluatePasswordStrength(vm.password) }
     val semantics = LocalKeystoreToolColors.current
 
     Column(
@@ -192,16 +194,18 @@ internal fun GenerateScreen(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
             ) {
                 Text(
                     text = "Key & Password",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
                 )
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.weight(1f, fill = false),
                 ) {
                     Text(
                         text = previewFileName,
@@ -360,7 +364,7 @@ internal fun GenerateScreen(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .clickable { showOptionalFields = !optionalExpanded }
+                    .clickable(role = Role.Button) { showOptionalFields = !optionalExpanded }
                     .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -550,8 +554,6 @@ internal fun GenerateScreen(
         Spacer(Modifier.height(8.dp))
     }
 }
-
-// ------------------------------------------------------------------------------------------ Screen 2: Key Ready
 
 
 private data class PasswordStrength(val segments: Int, val label: String)

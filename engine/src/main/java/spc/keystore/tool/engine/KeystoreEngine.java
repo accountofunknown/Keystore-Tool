@@ -217,6 +217,7 @@ public final class KeystoreEngine {
 
         boolean generated = r.password == null || r.password.length == 0;
         char[] pw = generated ? randomHex(rng, 16) : Arrays.copyOf(r.password, r.password.length);
+        byte[] p12 = null;
 
         try {
             KeyPairGenerator kpg = KeyPairGenerator.getInstance("RSA");
@@ -240,7 +241,7 @@ public final class KeystoreEngine {
                     .setProvider(bc).getCertificate(cb.build(signer));
             cert.verify(kp.getPublic()); // self-check before we hand anything out
 
-            byte[] p12 = writeModernPkcs12(r.alias, kp, cert, extUtils, pw);
+            p12 = writeModernPkcs12(r.alias, kp, cert, extUtils, pw);
 
             String sha1 = fingerprint("SHA-1", cert);
             String sha256 = fingerprint("SHA-256", cert);
@@ -249,9 +250,11 @@ public final class KeystoreEngine {
             return new Result(p12, pw, generated, r.alias, info, pem, sha1, sha256);
         } catch (GeneralSecurityException | IOException | RuntimeException e) {
             Arrays.fill(pw, '\0');
+            if (p12 != null) Arrays.fill(p12, (byte) 0);
             throw e;
         } catch (Exception e) { // BC operator exceptions
             Arrays.fill(pw, '\0');
+            if (p12 != null) Arrays.fill(p12, (byte) 0);
             throw new GeneralSecurityException(e);
         }
     }

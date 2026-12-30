@@ -74,7 +74,7 @@ internal fun KeyReadyScreen(
     var showPassword by remember(r) { mutableStateOf(false) }
     var activeTab by rememberSaveable { mutableStateOf(ResultSnippetTab.BASE64) }
 
-    val safeAlias = BundleWriter.sanitizeAlias(r.alias)
+    val safeAlias = remember(r.alias) { BundleWriter.sanitizeAlias(r.alias) }
     val zipName = if (safeAlias.isNotEmpty()) "$safeAlias-bundle.zip" else "keystore-bundle.zip"
     val p12Name = if (safeAlias.isNotEmpty()) "$safeAlias.p12" else "release.p12"
     val pemName = if (safeAlias.isNotEmpty()) "$safeAlias-upload-cert.pem" else "upload_certificate.pem"
@@ -146,7 +146,7 @@ internal fun KeyReadyScreen(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                     Text(
                         text = "Key alias",
                         style = MaterialTheme.typography.bodySmall,
@@ -554,7 +554,7 @@ private fun QuickExportTile(
         color = if (highlighted) semantics.successContainer else MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick),
     ) {
         Column(
             modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp),
@@ -577,8 +577,6 @@ private fun QuickExportTile(
         }
     }
 }
-
-// ------------------------------------------------------------------------------------------ Screen 3: Inspect
 
 
 private fun gradleCiSnippet(alias: String): String {

@@ -65,6 +65,29 @@ class ApkSignatureInspectorTest {
     }
 
     @Test
+    fun detectsV1OnlyApkWithoutSigningBlock() {
+        val rawZip = ByteArrayOutputStream().apply {
+            ZipOutputStream(this).use { zos ->
+                zos.putNextEntry(ZipEntry("AndroidManifest.xml"))
+                zos.write("manifest".toByteArray())
+                zos.closeEntry()
+                zos.putNextEntry(ZipEntry("META-INF/CERT.RSA"))
+                zos.write("dummy-cms".toByteArray())
+                zos.closeEntry()
+            }
+        }.toByteArray()
+        val apk = tempDir.resolve("v1-only.apk").toFile().apply { writeBytes(rawZip) }
+
+        val schemes = ApkSignatureInspector.detectSchemes(apk)
+
+        assertTrue(schemes.hasV1)
+        assertFalse(schemes.hasV2)
+        assertFalse(schemes.hasV3)
+        assertFalse(schemes.hasV31)
+        assertEquals("Schemes present: v1 (JAR)", schemes.primaryBadgeLabel())
+    }
+
+    @Test
     fun rejectsMalformedSigningBlockWithCorruptSecondPair() {
         val pairsOut = ByteArrayOutputStream().apply {
             // Valid v2 pair

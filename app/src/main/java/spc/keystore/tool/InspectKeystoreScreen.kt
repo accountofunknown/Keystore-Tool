@@ -55,6 +55,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -87,6 +88,8 @@ internal fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
                         queryDisplayNameAndSize(ctx, uri).first to b
                     }
                     vm.loadKeystoreFile(name, bytes)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     vm.inspectError = e.message ?: "Cannot read the file"
                 }
@@ -171,7 +174,7 @@ internal fun InspectScreen(vm: MainViewModel, showMessage: (String) -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .clickable(enabled = !vm.inspecting) { picker.launch(arrayOf("*/*")) },
+                    .clickable(enabled = !vm.inspecting, role = Role.Button) { picker.launch(arrayOf("*/*")) },
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -379,7 +382,7 @@ private fun EntryCard(
                 text = e.alias,
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
             )
             CertificateValidityPill(notBefore = e.notBefore, notAfter = e.notAfter)
         }
@@ -487,8 +490,6 @@ private fun EntryCard(
         }
     }
 }
-
-// ------------------------------------------------------------------------------------------ Screen 4: About & Security
 
 
 private fun readLimited(input: InputStream, max: Int): ByteArray {

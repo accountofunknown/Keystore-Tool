@@ -43,6 +43,8 @@ class KeystoreInspectorTest {
         KeystoreEngine.Result res = KeystoreEngine.generate(KeystoreEngineTest.req());
         assertThrows(IOException.class, () -> KeystoreInspector.inspect(res.p12, "nope-nope".toCharArray()));
         assertThrows(IOException.class, () -> KeystoreInspector.inspect(new byte[]{1, 2, 3, 4}, "whatever".toCharArray()));
+        assertThrows(IOException.class, () -> KeystoreInspector.inspect(null, "whatever".toCharArray()));
+        assertThrows(IOException.class, () -> KeystoreInspector.inspect(new byte[0], "whatever".toCharArray()));
     }
 
     /** The important one: keystores made by the real keytool on each JDK (JDK 17+ defaults to AES/HmacSHA256). */

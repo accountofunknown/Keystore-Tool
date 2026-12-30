@@ -78,8 +78,7 @@ internal fun ApkFileInspectContent(
 
     val apkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            val (name, size) = queryDisplayNameAndSize(ctx, uri)
-            vm.inspectApkFile(ctx, uri, name, size)
+            vm.inspectApkFile(ctx, uri)
         }
     }
 
@@ -99,7 +98,7 @@ internal fun ApkFileInspectContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .clickable(onClick = launchPicker),
+                    .clickable(role = Role.Button, onClick = launchPicker),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -198,7 +197,7 @@ internal fun ApkFileInspectContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .clickable(enabled = !vm.inspectingApk, onClick = launchPicker),
+                .clickable(enabled = !vm.inspectingApk, role = Role.Button, onClick = launchPicker),
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -441,21 +440,26 @@ internal fun InstalledAppInspectContent(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
-                    text = "Refresh",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (vm.loadingInstalledApps) {
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
+                        .heightIn(min = 36.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .clickable(enabled = !vm.loadingInstalledApps, role = Role.Button) {
                             vm.refreshInstalledApps(ctx)
                         }
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                )
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = "Refresh",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (vm.loadingInstalledApps) {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                    )
+                }
             }
         }
 
@@ -573,7 +577,8 @@ private fun InstalledAppRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick),
+            .semantics { selected = isSelected }
+            .clickable(role = Role.Button, onClick = onClick),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),

@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
+import javax.security.auth.Destroyable;
 import javax.security.auth.x500.X500Principal;
 import org.bouncycastle.asn1.ASN1ObjectIdentifier;
 import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
@@ -107,6 +108,9 @@ public final class KeystoreInspector {
      * @throws IOException wrong password or corrupted/non-PKCS12 file (the two cannot be told apart reliably)
      */
     public static List<Entry> inspect(byte[] p12, char[] password) throws IOException, GeneralSecurityException {
+        if (p12 == null || p12.length == 0) {
+            throw new IOException("Empty keystore");
+        }
         KeyStore ks = KeyStore.getInstance("PKCS12", KeystoreEngine.BC);
         ks.load(new ByteArrayInputStream(p12), password);
         String macAlg = detectMacAlgorithm(p12);
@@ -122,6 +126,13 @@ public final class KeystoreInspector {
                 try {
                     Key k = ks.getKey(alias, password);
                     unlocks = k != null;
+                    if (k instanceof Destroyable) {
+                        try {
+                            ((Destroyable) k).destroy();
+                        } catch (Exception ignored) {
+                            // Some JCE/Android RSA key implementations do not support destroy().
+                        }
+                    }
                 } catch (GeneralSecurityException | RuntimeException e) {
                     unlocks = false;
                 }
